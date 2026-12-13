@@ -133,6 +133,9 @@ final class MenuBarController: NSObject {
             self.store.route = .main
             self.sizePopoverToContent()
         }
+        store.onLayoutChanged = { [weak self] in
+            DispatchQueue.main.async { self?.sizePopoverToContent() }
+        }
         store.onSettingsChanged = { [weak self] in
             self?.lastArrivalNotifiedStopId = nil
             self?.refresh()

@@ -109,30 +109,35 @@ private struct NotConnectedView: View {
 // MARK: - Contenu train connecté
 
 private struct ConnectedView: View {
+    @EnvironmentObject var store: TrainStore
     let state: TrainViewState
+
+    @AppStorage("panelShowsStops") private var showsStops = false
+
+    private var tint: Color { state.provider.accent }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HeaderView(state: state)
+                HeroView(state: state)
 
-                if !state.stops.isEmpty {
-                    Divider()
-                    TimelineView(stops: state.stops, tint: state.provider.accent)
+                if state.stops.count > 1 {
+                    RouteBarView(stops: state.stops, progress: state.globalProgress, tint: tint)
                 }
+
+                ChipsView(state: state)
 
                 if !state.metrics.isEmpty {
                     Divider()
-                    MetricsView(rows: state.metrics, tint: state.provider.accent)
+                    MetricsView(rows: state.metrics, tint: tint)
                 }
 
-                if state.wifiQuality != nil || state.dataRatio != nil {
+                if !state.stops.isEmpty {
                     Divider()
-                    if let quality = state.wifiQuality {
-                        WifiView(quality: quality, devices: state.wifiDevices, tint: state.provider.accent)
-                    }
-                    if let ratio = state.dataRatio {
-                        DataView(state: state, ratio: ratio)
+                    stopsDisclosure
+                    if showsStops {
+                        TimelineView(stops: state.stops, tint: tint)
                     }
                 }
 
@@ -143,6 +148,24 @@ private struct ConnectedView: View {
         }
         .frame(maxHeight: 460)
     }
+
+    private var stopsDisclosure: some View {
+        Button {
+            showsStops.toggle()
+            // Le popover ne suit pas seul la nouvelle hauteur du contenu.
+            store.onLayoutChanged()
+        } label: {
+            HStack {
+                Text("\(state.stops.count) arrêts · \(showsStops ? "masquer" : "voir") la desserte")
+                Spacer()
+                Image(systemName: showsStops ? "chevron.up" : "chevron.down")
+            }
+            .font(.system(size: 12))
+            .foregroundColor(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
 }
 
 // MARK: - En-tête
@@ -152,8 +175,8 @@ private struct HeaderView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Hauteur de rendu du logo, calée sur celle de l'icône `tram.fill` qu'il remplace.
-    private let logoHeight: CGFloat = 20
+    /// Hauteur de rendu du logo, calée sur celle de l'icône qu'il remplace.
+    private let logoHeight: CGFloat = 18
 
     private var logo: NSImage? {
         state.provider.logo(dark: colorScheme == .dark)
@@ -165,65 +188,248 @@ private struct HeaderView: View {
         let number = state.trainNumber.flatMap { $0.isEmpty ? nil : $0 }
         guard logo == nil else { return number.map { "n° \($0)" } }
         let name = state.provider.displayName
-        return number.map { "\(name) n° \($0)" } ?? name
+        return number.map { "\(name) \($0)" } ?? name
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                if let logo = logo {
-                    Image(nsImage: logo)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(height: logoHeight)
-                        // Le nom disparaît du texte : on le conserve pour VoiceOver.
-                        .accessibilityLabel(state.provider.displayName)
-                } else {
-                    Image(systemName: state.provider.symbolName)
-                        .font(.system(size: 18))
+        HStack(alignment: .center, spacing: 7) {
+            if let logo = logo {
+                Image(nsImage: logo)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(height: logoHeight)
+                    // Le nom disparaît du texte : on le conserve pour VoiceOver.
+                    .accessibilityLabel(state.provider.displayName)
+            } else {
+                Image(systemName: state.provider.symbolName)
+                    .font(.system(size: 14))
+                    .foregroundColor(state.provider.accent)
+            }
+            if let title = title {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if state.delayMin > 0 {
+                Chip(symbol: "clock", text: "+\(state.delayMin) min", foreground: .orange,
+                     background: Color.orange.opacity(0.16))
+            }
+        }
+    }
+}
+
+// MARK: - Bloc principal : compte à rebours
+
+/// Ce qu'on regarde en premier : le temps restant avant le prochain arrêt. Sans desserte
+/// (Eurostar, Vy), la vitesse prend sa place.
+private struct HeroView: View {
+    let state: TrainViewState
+
+    private var nextStop: StopRow? {
+        state.stops.first { $0.status == .current } ?? state.stops.first { $0.status == .upcoming }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let stop = nextStop {
+                Text("Prochain arrêt")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                Text(stop.label)
+                    .font(.system(size: 18, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(HeroView.countdown(to: stop.arrivalDate) ?? stop.realTime)
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
                         .foregroundColor(state.provider.accent)
+                    arrivalDetail(stop)
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    if let title = title {
-                        Text(title)
-                            .font(.system(size: 14, weight: .semibold))
-                    }
-                    if let subtitle = state.headerSubtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.system(size: 12))
+            } else {
+                if let subtitle = state.headerSubtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(state.speedKmh > 0 ? "\(state.speedKmh)" : "À l'arrêt")
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .foregroundColor(state.provider.accent)
+                    if state.speedKmh > 0 {
+                        Text("km/h")
+                            .font(.system(size: 13))
                             .foregroundColor(.secondary)
                     }
                 }
-                Spacer(minLength: 8)
-                if state.speedKmh > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "speedometer")
-                            .foregroundColor(state.provider.accent)
-                        Text("\(state.speedKmh) km/h")
-                            .foregroundColor(.primary)
-                    }
-                    .font(.system(size: 12, weight: .semibold))
-                    .fixedSize()
-                }
             }
 
-            if state.delayMin > 0 {
-                HStack(spacing: 5) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
-                    Text(delayText)
-                        .foregroundColor(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.system(size: 11, weight: .medium))
+            if state.delayMin > 0, !state.delayCause.isEmpty {
+                Text(state.delayCause)
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
             }
         }
     }
 
-    private var delayText: String {
-        state.delayCause.isEmpty
-            ? "Retard +\(state.delayMin) min"
-            : "Retard +\(state.delayMin) min · \(state.delayCause)"
+    @ViewBuilder
+    private func arrivalDetail(_ stop: StopRow) -> some View {
+        // Sans compte à rebours, l'heure est déjà le gros chiffre : ne pas la répéter.
+        let showsTime = HeroView.countdown(to: stop.arrivalDate) != nil && !stop.realTime.isEmpty
+        HStack(spacing: 4) {
+            if showsTime {
+                Text("arrivée \(stop.realTime)")
+                if stop.delayMin > 0, !stop.theoricTime.isEmpty, stop.theoricTime != stop.realTime {
+                    Text(stop.theoricTime).strikethrough()
+                }
+            }
+            if let platform = stop.platform, !platform.isEmpty {
+                Text(showsTime ? "· voie \(platform)" : "voie \(platform)")
+                    .foregroundColor(stop.platformChanged ? .orange : .secondary)
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundColor(.secondary)
+        .lineLimit(1)
+    }
+
+    /// « 42 min », « 1 h 05 », « À quai » ; `nil` quand la source ne date pas l'arrivée.
+    static func countdown(to date: Date?, now: Date = Date()) -> String? {
+        guard let date else { return nil }
+        let minutes = Int((date.timeIntervalSince(now) / 60).rounded(.up))
+        if minutes <= 0 { return "À quai" }
+        if minutes < 60 { return "\(minutes) min" }
+        return String(format: "%d h %02d", minutes / 60, minutes % 60)
+    }
+}
+
+// MARK: - Barre de trajet
+
+/// Le motif de l'icône de l'app : départ plein, position, arrivée en anneau.
+private struct RouteBarView: View {
+    let stops: [StopRow]
+    let progress: Double
+    let tint: Color
+
+    private let dot: CGFloat = 10
+    private let marker: CGFloat = 14
+
+    var body: some View {
+        VStack(spacing: 5) {
+            GeometryReader { proxy in
+                let span = max(0, proxy.size.width - dot)
+                let x = span * CGFloat(min(max(progress, 0), 1))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.25))
+                        .frame(height: 4).padding(.horizontal, dot / 2)
+                    Capsule().fill(tint)
+                        .frame(width: x, height: 4).padding(.leading, dot / 2)
+                    Circle().fill(tint).frame(width: dot, height: dot)
+                    Circle().strokeBorder(Color.secondary, lineWidth: 2)
+                        .background(Circle().fill(Color(NSColor.windowBackgroundColor)))
+                        .frame(width: dot, height: dot)
+                        .offset(x: span)
+                    Circle().strokeBorder(tint, lineWidth: 4)
+                        .background(Circle().fill(Color.white))
+                        .frame(width: marker, height: marker)
+                        .offset(x: x - (marker - dot) / 2)
+                }
+                .frame(height: marker)
+            }
+            .frame(height: marker)
+
+            HStack {
+                endpoint(stops.first)
+                Spacer(minLength: 8)
+                endpoint(stops.last)
+            }
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+        }
+    }
+
+    /// L'heure reste toujours lisible : c'est le nom de la gare qui est tronqué.
+    private func endpoint(_ stop: StopRow?) -> some View {
+        HStack(spacing: 4) {
+            Text(stop?.label ?? "")
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if let time = stop?.realTime, !time.isEmpty {
+                Text(time).fixedSize()
+            }
+        }
+    }
+}
+
+// MARK: - Pastilles
+
+private struct Chip: View {
+    let symbol: String
+    let text: String
+    var foreground: Color = .primary
+    var background: Color = Color.secondary.opacity(0.14)
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+            Text(text)
+        }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundColor(foreground)
+        // Trois pastilles doivent tenir sur la largeur fixe du panneau : le texte rétrécit
+        // plutôt que de pousser le contenu hors du popover.
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(background))
+    }
+}
+
+/// Vitesse, WiFi et données : ce qui tient en une ligne, sous la barre de trajet.
+private struct ChipsView: View {
+    let state: TrainViewState
+
+    private var dataText: String? {
+        guard let consumed = state.dataConsumedMB, let total = state.dataTotalMB else { return nil }
+        return "\(DataVolume.compactLabel(consumed)) / \(DataVolume.compactLabel(total))"
+    }
+
+    /// Ce qui ne tient pas dans une pastille : appareils connectés, remise à zéro du quota.
+    private var footnote: String? {
+        var parts: [String] = []
+        if let devices = state.wifiDevices { parts.append("\(devices) appareils sur le WiFi") }
+        if let reset = state.dataResetTime, dataText != nil { parts.append("quota remis à zéro à \(reset)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        let showsSpeed = !state.stops.isEmpty && state.speedKmh > 0
+        if showsSpeed || state.wifiQuality != nil || dataText != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    if showsSpeed {
+                        Chip(symbol: "speedometer", text: "\(state.speedKmh) km/h")
+                    }
+                    if let quality = state.wifiQuality {
+                        Chip(symbol: quality >= 3 ? "wifi" : "wifi.exclamationmark",
+                             text: "\(quality)/5",
+                             foreground: quality < 3 ? .orange : .primary)
+                    }
+                    if let text = dataText {
+                        Chip(symbol: "arrow.up.arrow.down", text: text,
+                             foreground: (state.dataRatio ?? 0) > 0.85 ? .red : .primary)
+                    }
+                }
+                if let note = footnote {
+                    Text(note)
+                        .font(.system(size: 10))
+                        .foregroundColor(Color.secondary.opacity(0.8))
+                }
+            }
+        }
     }
 }
 
@@ -388,27 +594,7 @@ private struct StopRowView: View {
     }
 }
 
-// MARK: - Qualité WiFi
-
-private struct WifiView: View {
-    let quality: Int
-    let devices: Int?
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 16) {
-            MetricPill(symbol: quality >= 3 ? "wifi" : "wifi.exclamationmark",
-                       text: wifiText,
-                       tint: quality < 3 ? .orange : tint)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private var wifiText: String {
-        guard let devices else { return "WiFi \(quality)/5" }
-        return "WiFi \(quality)/5 · \(devices) pers."
-    }
-}
+// MARK: - Métrique
 
 private struct MetricPill: View {
     let symbol: String
@@ -421,39 +607,6 @@ private struct MetricPill: View {
             Text(text).foregroundColor(.primary)
         }
         .font(.system(size: 12, weight: .medium))
-    }
-}
-
-// MARK: - Consommation data
-
-private struct DataView: View {
-    let state: TrainViewState
-    let ratio: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("Données", systemImage: "arrow.up.arrow.down.circle")
-                    .font(.system(size: 12, weight: .medium))
-                Spacer()
-                Text("\(Int((ratio * 100).rounded())) %")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-            }
-            ProgressView(value: min(max(ratio, 0), 1))
-                .accentColor(ratio > 0.85 ? .red : state.provider.accent)
-            if let consumed = state.dataConsumedMB, let total = state.dataTotalMB {
-                Text(usageLine(consumed: consumed, total: total, reset: state.dataResetTime))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private func usageLine(consumed: Double, total: Double, reset: String?) -> String {
-        var text = "\(DataVolume.label(consumed)) / \(DataVolume.label(total)) utilisés"
-        if let reset { text += " · reset \(reset)" }
-        return text
     }
 }
 

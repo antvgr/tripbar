@@ -186,4 +186,6 @@ final class TrainStore: ObservableObject {
     var onCloseMenu: () -> Void = {}
     /// Appelée quand un réglage de notification change (pour relancer un refresh).
     var onSettingsChanged: () -> Void = {}
+    /// Appelée quand le contenu change de hauteur sans nouvel état (desserte dépliée).
+    var onLayoutChanged: () -> Void = {}
 }
