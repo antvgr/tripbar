@@ -1,7 +1,7 @@
 # TripBar
 
-[![Build](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml/badge.svg)](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/antvgr/sncfwifi-macwidget?include_prereleases)](https://github.com/antvgr/sncfwifi-macwidget/releases/latest)
+[![Build](https://github.com/antvgr/tripbar/actions/workflows/build.yml/badge.svg)](https://github.com/antvgr/tripbar/actions/workflows/build.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/antvgr/tripbar?include_prereleases)](https://github.com/antvgr/tripbar/releases/latest)
 [![Coding with AI](https://img.shields.io/badge/Coding_with-AI-blue?style=flat)](https://github.com/nuclearrockstone/coding-with-ai-badge)
 
 Un widget pour la barre de menus macOS qui affiche en temps réel les informations de votre
@@ -37,14 +37,14 @@ Prérequis : macOS 11 (Big Sur) ou plus récent, Apple Silicon ou Intel.
 ### Depuis la release GitHub
 
 1. Téléchargez `TripBar.zip` depuis la
-   [dernière release](https://github.com/antvgr/sncfwifi-macwidget/releases/latest).
+   [dernière release](https://github.com/antvgr/tripbar/releases/latest).
 2. Décompressez l'archive et glissez `TripBar.app` dans le dossier `Applications`.
 3. Lancez l'app : l'icône apparaît dans la barre de menus.
 
 ### Avec Homebrew
 
 ```bash
-brew tap antvgr/tripbar https://github.com/antvgr/sncfwifi-macwidget
+brew tap antvgr/tripbar https://github.com/antvgr/tripbar
 brew install --cask tripbar
 ```
 
