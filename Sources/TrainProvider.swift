@@ -56,7 +56,7 @@ struct StatusBadge {
     var delayCause: String = ""
 
     func title(now: Date = Date()) -> String {
-        if let stoppedStation, !stoppedStation.isEmpty { return "En gare de \(stoppedStation)" }
+        if let stoppedStation, !stoppedStation.isEmpty { return L("En gare de %@", stoppedStation) }
         guard let arrivalDate, arrivalDate > now else { return text }
         let remaining = StatusBadge.duration(from: now, to: arrivalDate)
         guard let destination, !destination.isEmpty else { return remaining }
@@ -65,15 +65,16 @@ struct StatusBadge {
 
     var delayTitle: String? {
         guard delayMin > 0 else { return nil }
-        return delayCause.isEmpty ? "⚠ +\(delayMin)min" : "⚠ +\(delayMin)min · \(delayCause)"
+        let delay = L("⚠ +%dmin", delayMin)
+        return delayCause.isEmpty ? delay : "\(delay) · \(delayCause)"
     }
 
     private static func duration(from now: Date, to date: Date) -> String {
         let minutes = Int(date.timeIntervalSince(now) / 60)
-        guard minutes >= 60 else { return "\(minutes)min" }
+        guard minutes >= 60 else { return L("%dmin", minutes) }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest > 0 ? "\(hours)h\(String(format: "%02d", rest))" : "\(hours)h"
+        return rest > 0 ? L("%1$dh%2$02d", hours, rest) : L("%dh", hours)
     }
 }
 

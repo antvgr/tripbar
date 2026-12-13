@@ -64,6 +64,9 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
 
+      - name: Vérifier les traductions
+        run: python3 scripts/check_l10n.py
+
       - name: Build TripBar.app
         run: ./build.sh
 

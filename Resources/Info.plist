@@ -1,72 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Nom de l'exécutable dans Contents/MacOS/ -->
-    <key>CFBundleExecutable</key>
-    <string>TripBar</string>
-
-    <key>CFBundleIdentifier</key>
-    <string>fr.antvgr.tripbar</string>
-
-    <key>CFBundleName</key>
-    <string>TripBar</string>
-
-    <key>CFBundleDisplayName</key>
-    <string>TripBar</string>
-
-    <!-- Icône de l'app (Launchpad, Finder…). Fichier AppIcon.icns dans Contents/Resources/ -->
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
-
-    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
-
-    <key>NSLocationUsageDescription</key>
-    <string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
-
-    <key>CFBundleVersion</key>
-    <string>1</string>
-
-    <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
-
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-
-    <key>NSPrincipalClass</key>
-    <string>NSApplication</string>
-
-    <!-- Cache l'icône dans le Dock : uniquement la barre des menus -->
-    <key>LSUIElement</key>
-    <true/>
-
-    <!-- Autorise les connexions HTTP non chiffrées vers les portails embarqués
-         (les API des trains sont servies en HTTP sur le LAN de la rame) :
-         wifi.sncf pour les TGV, ombord.info pour la plateforme Icomera d'Eurostar. -->
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSExceptionDomains</key>
-        <dict>
-            <key>wifi.sncf</key>
-            <dict>
-                <key>NSExceptionAllowsInsecureHTTPLoads</key>
-                <true/>
-                <key>NSIncludesSubdomains</key>
-                <true/>
-            </dict>
-            <key>ombord.info</key>
-            <dict>
-                <key>NSExceptionAllowsInsecureHTTPLoads</key>
-                <true/>
-                <key>NSIncludesSubdomains</key>
-                <true/>
-            </dict>
-        </dict>
-    </dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>fr</string>
+	<key>CFBundleDisplayName</key>
+	<string>TripBar</string>
+	<key>CFBundleExecutable</key>
+	<string>TripBar</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>fr.antvgr.tripbar</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>TripBar</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>ombord.info</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+			<key>wifi.sncf</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
 </dict>
 </plist>

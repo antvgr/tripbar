@@ -180,10 +180,10 @@ final class NomadDataSource: TrainDataSource {
         var raw: [String: Any] = ["data-usage": usage]
         guard let trip else {
             state.metrics = [.footnote(requestedNumber == nil
-                ? "Saisis le numéro de train (réglages) pour afficher la desserte."
-                : "Desserte du train \(requestedNumber ?? "") introuvable.")]
+                ? L("Saisis le numéro de train (réglages) pour afficher la desserte.")
+                : L("Desserte du train %@ introuvable.", requestedNumber ?? ""))]
             let text = quota > 0
-                ? "\(descriptor.displayName) · \(DataVolume.label(remaining)) restants"
+                ? "\(descriptor.displayName) · \(L("%@ restants", DataVolume.label(remaining)))"
                 : descriptor.displayName
             return TrainSnapshot(viewState: state,
                                  badge: StatusBadge(text: text, progress: nil),
@@ -224,7 +224,7 @@ final class NomadDataSource: TrainDataSource {
         state.headerSubtitle = "→ \(arrivalStop.label)"
         state.arrivalOptions = stops.map { ArrivalOption(id: $0.id, label: $0.label) }
         state.selectedArrivalId = arrivalStop.id
-        state.metrics = [.footnote("Horaires théoriques (tchoo.net) : position estimée, sans retard en direct.")]
+        state.metrics = [.footnote(L("Horaires théoriques (tchoo.net) : position estimée, sans retard en direct."))]
 
         let short = LyriaDataSource.shortStationName(arrivalStop.label)
         let badge = StatusBadge(

@@ -14,6 +14,7 @@ SWIFT_SOURCES=(
     "${SRC_DIR}/main.swift"
     "${SRC_DIR}/AppDelegate.swift"
     "${SRC_DIR}/APIParsing.swift"
+    "${SRC_DIR}/Localization.swift"
     "${SRC_DIR}/TrainProvider.swift"
     "${SRC_DIR}/TrainAPIClient.swift"
     "${SRC_DIR}/EurostarAPIClient.swift"
@@ -75,6 +76,13 @@ fi
 for logo_ext in png pdf; do
     if compgen -G "Resources/Logos/*.${logo_ext}" > /dev/null; then
         cp Resources/Logos/*."${logo_ext}" "${RESOURCES_DIR}/"
+    fi
+done
+
+# Traductions : une langue = un dossier Resources/<code>.lproj, copié tel quel.
+for lproj in Resources/*.lproj; do
+    if [[ -d "${lproj}" ]]; then
+        cp -R "${lproj}" "${RESOURCES_DIR}/"
     fi
 done
 

@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.";
+"NSLocationUsageDescription" = "Votre position est utilisée pour détecter automatiquement le réseau WiFi embarqué (trains, Eurostar, ICE, avions) et économiser la batterie.";
