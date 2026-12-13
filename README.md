@@ -1,4 +1,4 @@
-# SNCFWifi
+# TripBar
 
 [![Build](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml/badge.svg)](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/antvgr/sncfwifi-macwidget?include_prereleases)](https://github.com/antvgr/sncfwifi-macwidget/releases/latest)
@@ -34,26 +34,26 @@ Prérequis : macOS 11 (Big Sur) ou plus récent, Apple Silicon ou Intel.
 
 ### Depuis la release GitHub
 
-1. Téléchargez `SNCFWifi.zip` depuis la
+1. Téléchargez `TripBar.zip` depuis la
    [dernière release](https://github.com/antvgr/sncfwifi-macwidget/releases/latest).
-2. Décompressez l'archive et glissez `SNCFWifi.app` dans le dossier `Applications`.
+2. Décompressez l'archive et glissez `TripBar.app` dans le dossier `Applications`.
 3. Lancez l'app : l'icône apparaît dans la barre de menus.
 
 ### Avec Homebrew
 
 ```bash
-brew tap antvgr/sncfwifi https://github.com/antvgr/sncfwifi-macwidget
-brew install --cask sncfwifi
+brew tap antvgr/tripbar https://github.com/antvgr/sncfwifi-macwidget
+brew install --cask tripbar
 ```
 
 Le cask suit la dernière release sans numéro de version : `brew upgrade` ne détecte pas les
-nouveautés. Pour mettre à jour, utilisez `brew reinstall --cask sncfwifi`.
+nouveautés. Pour mettre à jour, utilisez `brew reinstall --cask tripbar`.
 
 ## Premier lancement
 
 **Ouverture de l'app.** L'app est signée localement, sans certificat Apple Developer : macOS peut
-la bloquer au premier lancement. Faites un clic droit sur `SNCFWifi.app` puis **Ouvrir**, ou
-exécutez `xattr -dr com.apple.quarantine /Applications/SNCFWifi.app`.
+la bloquer au premier lancement. Faites un clic droit sur `TripBar.app` puis **Ouvrir**, ou
+exécutez `xattr -dr com.apple.quarantine /Applications/TripBar.app`.
 
 **Autorisation Localisation.** macOS (14.4 et plus récent) n'autorise la lecture du nom du réseau
 WiFi qu'aux apps ayant accès aux Services de localisation. Le widget demande cette autorisation
@@ -65,7 +65,7 @@ davantage de batterie.
 **Notifications.** L'autorisation est demandée au premier lancement ; elle sert aux alertes
 d'arrivée et de changement de voie, réglables depuis l'icône d'engrenage du panneau.
 
-**Lancement au démarrage.** Ajoutez `SNCFWifi.app` dans
+**Lancement au démarrage.** Ajoutez `TripBar.app` dans
 `Réglages Système > Général > Éléments de connexion`.
 
 ## Réseaux pris en charge
@@ -105,7 +105,7 @@ Xcode ni gestionnaire de paquets : un script compile, empaquette et signe l'app.
 
 ```bash
 ./build.sh
-open SNCFWifi.app
+open TripBar.app
 ```
 
 Pour essayer le widget sans être dans un train, un serveur local rejoue les API SNCF et Eurostar :

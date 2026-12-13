@@ -291,7 +291,7 @@ final class MenuBarController: NSObject {
     private func probeProviders(completion: @escaping (TrainDataSource?) -> Void) {
         let sources = TrainProviders.all
         let group = DispatchGroup()
-        let syncQueue = DispatchQueue(label: "fr.sncf.wifi-widget.probe")
+        let syncQueue = DispatchQueue(label: "fr.antvgr.tripbar.probe")
         var winner: TrainDataSource?
         var finished = false
 

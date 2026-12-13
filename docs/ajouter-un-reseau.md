@@ -45,7 +45,7 @@ Ajoutez le fichier à `SWIFT_SOURCES` dans `build.sh` : la liste est explicite.
 ### 4. Tester
 
 ```bash
-./build.sh && open SNCFWifi.app
+./build.sh && open TripBar.app
 ```
 
 **Debug → Copier le JSON** copie les réponses brutes reçues du portail, ainsi que le diagnostic de

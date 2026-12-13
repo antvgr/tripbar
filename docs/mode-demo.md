@@ -57,7 +57,7 @@ retard, la détection de l'arrêt en gare et les notifications :
 
 ## Réglages associés
 
-Le mode démo repose sur trois préférences du domaine `fr.sncf.wifi-widget` :
+Le mode démo repose sur trois préférences du domaine `fr.antvgr.tripbar` :
 
 | Clé | Type | Rôle |
 |---|---|---|

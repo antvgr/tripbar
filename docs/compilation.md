@@ -1,6 +1,6 @@
 # Compilation et publication
 
-SNCFWifi est une application AppKit et SwiftUI compilée directement avec `swiftc`. Il n'y a ni
+TripBar est une application AppKit et SwiftUI compilée directement avec `swiftc`. Il n'y a ni
 projet Xcode, ni `Package.swift`, ni dépendance externe.
 
 ## Prérequis
@@ -12,7 +12,7 @@ projet Xcode, ni `Package.swift`, ni dépendance externe.
 
 ```bash
 ./build.sh
-open SNCFWifi.app
+open TripBar.app
 ```
 
 `build.sh` enchaîne les étapes suivantes :
@@ -20,7 +20,7 @@ open SNCFWifi.app
 1. compilation des sources de `Sources/` pour `arm64` puis pour `x86_64`, avec macOS 11 comme
    cible minimale ;
 2. fusion des deux binaires en un binaire universel (`lipo`) ;
-3. assemblage du bundle `SNCFWifi.app` : `Info.plist`, icône, logos de `Resources/Logos/` ;
+3. assemblage du bundle `TripBar.app` : `Info.plist`, icône, logos de `Resources/Logos/` ;
 4. signature ad-hoc avec les droits de `Resources/entitlements.plist`.
 
 Deux points à connaître :
@@ -44,7 +44,7 @@ machine, macOS la bloque au premier lancement : voir la section « Premier lance
 | `Sources/` | Code Swift. `TrainProvider.swift` définit le contrat commun ; chaque réseau a son fichier `*DataSource.swift` |
 | `Resources/` | `Info.plist`, droits de signature, icône, logos |
 | `scripts/` | Serveur de démo, génération de l'icône, rédaction des notes de release |
-| `Casks/sncfwifi.rb` | Cask Homebrew |
+| `Casks/tripbar.rb` | Cask Homebrew |
 | `img/` | Captures d'écran de la documentation |
 | `build.sh` | Compilation, empaquetage et signature |
 
@@ -54,16 +54,16 @@ Le workflow `.github/workflows/build.yml` publie une release à chaque push sur 
 
 - le numéro de version reprend le dernier tag `vX.Y.Z` en incrémentant le correctif ;
 - la version est inscrite dans `Info.plist` avant la compilation ;
-- l'app est compilée par `build.sh`, puis archivée dans `SNCFWifi.zip` ;
+- l'app est compilée par `build.sh`, puis archivée dans `TripBar.zip` ;
 - les notes de version sont produites par `scripts/release_notes.py`, qui regroupe les commits
   selon leur préfixe [Conventional Commits](https://www.conventionalcommits.org/fr/)
   (`feat:`, `fix:`, `docs:`…).
 
 Pousser un tag `vX.Y.Z` publie exactement ce numéro.
 
-Le cask Homebrew télécharge `releases/latest/download/SNCFWifi.zip` et ne porte pas de numéro de
+Le cask Homebrew télécharge `releases/latest/download/TripBar.zip` et ne porte pas de numéro de
 version : il n'a pas à être modifié à chaque release, mais `brew upgrade` ne détecte pas les
-nouvelles versions (`brew reinstall --cask sncfwifi` les installe).
+nouvelles versions (`brew reinstall --cask tripbar` les installe).
 
 ## Icône de l'app
 
