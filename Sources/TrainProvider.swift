@@ -130,6 +130,7 @@ enum TrainProviders {
     static let all: [TrainDataSource] = [
         SNCFDataSource(),
         EurostarDataSource(),
+        EurostarDataSource(descriptor: EurostarDataSource.vy, probesPortal: false),
         ICEDataSource(),
         LyriaDataSource(),
         NomadDataSource(),
