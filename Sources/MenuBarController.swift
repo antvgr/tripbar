@@ -465,8 +465,8 @@ final class MenuBarController: NSObject {
         guard lastPlatformNotification != key else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Changement de voie"
-        content.body = "\(stop.label) : voie \(platform) au lieu de \(scheduled)."
+        content.title = L("Changement de voie")
+        content.body = L("%1$@ : voie %2$@ au lieu de %3$@.", stop.label, platform, scheduled)
         content.sound = .default
         notificationCenter.add(UNNotificationRequest(identifier: "platform-\(key)",
                                                      content: content,
@@ -509,8 +509,8 @@ final class MenuBarController: NSObject {
         guard lastArrivalNotifiedStopId != stopId else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Arrivée imminente"
-        content.body = "Vous arrivez à \(stopLabel) dans environ \(minutesRemaining) min."
+        content.title = L("Arrivée imminente")
+        content.body = L("Vous arrivez à %1$@ dans environ %2$d min.", stopLabel, minutesRemaining)
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
@@ -611,11 +611,10 @@ final class MenuBarController: NSObject {
     /// Le portail Nomad n'annonce pas le numéro de train, qui sert à charger la desserte.
     private func promptTrainNumber() {
         let alert = NSAlert()
-        alert.messageText = "Numéro de train"
-        alert.informativeText = "Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro "
-            + "(ex. 860519) pour la charger ; laisse vide pour l'effacer."
-        alert.addButton(withTitle: "Valider")
-        alert.addButton(withTitle: "Annuler")
+        alert.messageText = L("Numéro de train")
+        alert.informativeText = L("Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro (ex. 860519) pour la charger ; laisse vide pour l'effacer.")
+        alert.addButton(withTitle: L("Valider"))
+        alert.addButton(withTitle: L("Annuler"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
         field.stringValue = UserDefaults.standard.string(forKey: NomadDataSource.trainNumberKey) ?? ""
         alert.accessoryView = field

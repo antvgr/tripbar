@@ -122,7 +122,7 @@ final class AirFranceDataSource: TrainDataSource {
               let flightNumber = (flight?["flight"] as? [String: Any])?["number"] as? String,
               !flightNumber.isEmpty
         else {
-            let text = altitude.map { "\(descriptor.displayName) · \(Int($0.rounded())) m" } ?? descriptor.displayName
+            let text = altitude.map { "\(descriptor.displayName) · \(L("%d m", Int($0.rounded())))" } ?? descriptor.displayName
             return TrainSnapshot(viewState: state, badge: StatusBadge(text: text, progress: nil), rawPayloads: raw)
         }
 
@@ -258,18 +258,18 @@ final class AirFranceDataSource: TrainDataSource {
 
         if let latitude, let longitude {
             let text = String(format: "%.4f° %@ · %.4f° %@",
-                              abs(latitude), latitude >= 0 ? "N" : "S",
-                              abs(longitude), longitude >= 0 ? "E" : "O")
+                              abs(latitude), latitude >= 0 ? L("N") : L("S"),
+                              abs(longitude), longitude >= 0 ? L("E") : L("O"))
             rows.append(MetricRow(id: "position", symbol: "location.fill", text: text))
         }
         if let altitude, altitude > 0 {
             let feet = Int((altitude * 3.28084 / 100).rounded()) * 100
             rows.append(MetricRow(id: "altitude", symbol: "arrow.up",
-                                  text: "\(Int(altitude.rounded())) m · \(feet) ft", span: .half))
+                                  text: L("%1$d m · %2$d ft", Int(altitude.rounded()), feet), span: .half))
         }
         if let heading, speedKmh > 0 {
             rows.append(MetricRow(id: "heading", symbol: "location.north.fill",
-                                  text: "Cap \(Int(heading.rounded()))°", span: .half))
+                                  text: L("Cap %d°", Int(heading.rounded())), span: .half))
         }
 
         var identity: [String] = []
@@ -277,7 +277,7 @@ final class AirFranceDataSource: TrainDataSource {
             identity.append(name.replacingOccurrences(of: " PASSENGER", with: "").capitalized)
         }
         if let tail = status?["tail"] as? String, !tail.isEmpty { identity.append(tail) }
-        identity.append("vitesse déduite de la position")
+        identity.append(L("vitesse déduite de la position"))
         rows.append(.footnote(identity.joined(separator: " · ")))
         return rows
     }

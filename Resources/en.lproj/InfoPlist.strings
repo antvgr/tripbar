@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "Your location is used to automatically detect the onboard WiFi network (trains, Eurostar, ICE, planes) and save battery.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Your location is used to automatically detect the onboard WiFi network (trains, Eurostar, ICE, planes) and save battery.";
+"NSLocationUsageDescription" = "Your location is used to automatically detect the onboard WiFi network (trains, Eurostar, ICE, planes) and save battery.";

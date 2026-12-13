@@ -20,7 +20,8 @@ open TripBar.app
 1. compilation des sources de `Sources/` pour `arm64` puis pour `x86_64`, avec macOS 11 comme
    cible minimale ;
 2. fusion des deux binaires en un binaire universel (`lipo`) ;
-3. assemblage du bundle `TripBar.app` : `Info.plist`, icône, logos de `Resources/Logos/` ;
+3. assemblage du bundle `TripBar.app` : `Info.plist`, icône, logos de `Resources/Logos/`,
+   traductions (`Resources/*.lproj`, voir [traduire.md](traduire.md)) ;
 4. signature ad-hoc avec les droits de `Resources/entitlements.plist`.
 
 Deux points à connaître :

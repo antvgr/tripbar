@@ -117,13 +117,13 @@ final class ICEDataSource: TrainDataSource {
         if snap.totalDistanceM > 0 {
             rows.append(MetricRow(id: "remaining",
                                   symbol: "arrow.right.to.line",
-                                  text: "Reste \(snap.remainingM / 1000) km",
+                                  text: L("Reste %d km", snap.remainingM / 1000),
                                   span: .half))
         }
         if let average = snap.averageSpeedKmh {
             rows.append(MetricRow(id: "average",
                                   symbol: "speedometer",
-                                  text: "Moyenne \(average) km/h",
+                                  text: L("Moyenne %d km/h", average),
                                   span: .half))
         }
         if let identity = vehicleText(snap) {
@@ -136,13 +136,13 @@ final class ICEDataSource: TrainDataSource {
     /// suite du parcours : le libellé doit le dire, sinon on croit lire l'état courant.
     private func connectivityText(_ snap: ICESnapshot) -> String? {
         guard let current = snap.internetState else { return nil }
-        var text = "Internet \(ICEDataSource.connectivityLabel(current))"
+        var text = ICEDataSource.connectivityLabel(current)
 
         if let next = snap.nextInternetState,
            next != current,
            let seconds = snap.internetChangeSeconds, seconds > 0 {
             let minutes = max(1, seconds / 60)
-            text += " · signal \(ICEDataSource.connectivityLabel(next)) prévu dans \(minutes) min"
+            text += " · " + ICEDataSource.forecastLabel(next, minutes: minutes)
         }
         return text
     }
@@ -150,10 +150,10 @@ final class ICEDataSource: TrainDataSource {
     private func vehicleText(_ snap: ICESnapshot) -> String? {
         var parts: [String] = []
         if let model = snap.modelName { parts.append(model) }
-        if let vehicle = snap.vehicleId { parts.append("rame \(vehicle)") }
+        if let vehicle = snap.vehicleId { parts.append(L("rame %@", vehicle)) }
         switch snap.wagonClass {
-        case "FIRST":  parts.append("1re classe")
-        case "SECOND": parts.append("2e classe")
+        case "FIRST":  parts.append(L("1re classe"))
+        case "SECOND": parts.append(L("2e classe"))
         default:       break
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -161,13 +161,26 @@ final class ICEDataSource: TrainDataSource {
 
     private static func connectivityLabel(_ state: String) -> String {
         switch state.uppercased() {
-        case "HIGH":       return "fort"
-        case "MIDDLE":     return "moyen"
-        case "WEAK":       return "faible"
-        case "UNSTABLE":   return "instable"
-        case "NO_INFO":    return "inconnu"
-        case "NO_INTERNET": return "coupé"
-        default:           return state.lowercased()
+        case "HIGH":        return L("Internet fort")
+        case "MIDDLE":      return L("Internet moyen")
+        case "WEAK":        return L("Internet faible")
+        case "UNSTABLE":    return L("Internet instable")
+        case "NO_INFO":     return L("Internet inconnu")
+        case "NO_INTERNET": return L("Internet coupé")
+        default:            return L("Internet %@", state.lowercased())
+        }
+    }
+
+    /// Phrases entières par état : l'accord et la place de l'adjectif changent selon la langue.
+    private static func forecastLabel(_ state: String, minutes: Int) -> String {
+        switch state.uppercased() {
+        case "HIGH":        return L("signal fort prévu dans %d min", minutes)
+        case "MIDDLE":      return L("signal moyen prévu dans %d min", minutes)
+        case "WEAK":        return L("signal faible prévu dans %d min", minutes)
+        case "UNSTABLE":    return L("signal instable prévu dans %d min", minutes)
+        case "NO_INFO":     return L("signal inconnu prévu dans %d min", minutes)
+        case "NO_INTERNET": return L("signal coupé prévu dans %d min", minutes)
+        default:            return L("signal %1$@ prévu dans %2$d min", state.lowercased(), minutes)
         }
     }
 

@@ -1,0 +1,3 @@
+/* Le français est la langue source : chaque clé passée à L("…") est déjà le texte français.
+   Ce fichier doit exister pour que macOS propose le français, mais n'a rien à contenir.
+   Singulier et pluriel sont deux clés distinctes, choisies dans le code (0 et 1 au singulier). */

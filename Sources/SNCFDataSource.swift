@@ -191,14 +191,14 @@ final class SNCFDataSource: TrainDataSource {
             let fallback: String
             if let next = nextStopLabel {
                 if isStoppedAtStation {
-                    fallback = "En gare de \(shortStationName(next))"
+                    fallback = L("En gare de %@", shortStationName(next))
                 } else if speed > 0 {
-                    fallback = "\(speed) km/h › \(shortStationName(next))"
+                    fallback = "\(L("%d km/h", speed)) › \(shortStationName(next))"
                 } else {
                     fallback = "› \(shortStationName(next))"
                 }
             } else if speed > 0 {
-                fallback = "\(speed) km/h"
+                fallback = L("%d km/h", speed)
             } else {
                 fallback = descriptor.displayName
             }

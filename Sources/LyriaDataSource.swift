@@ -199,17 +199,17 @@ final class LyriaDataSource: TrainDataSource {
         if let altitude = snap.altitudeM {
             rows.append(MetricRow(id: "altitude",
                                   symbol: "mountain.2",
-                                  text: "\(Int(altitude.rounded())) m",
+                                  text: L("%d m", Int(altitude.rounded())),
                                   span: .half))
         }
         if let devices = snap.connectedDevices {
             rows.append(MetricRow(id: "devices",
                                   symbol: "person.2",
-                                  text: "\(devices) connectés",
+                                  text: devices > 1 ? L("%d connectés", devices) : L("%d connecté", devices),
                                   span: .half))
         }
         if let vehicle = snap.vehicleId {
-            rows.append(.footnote("Rame \(vehicle)"))
+            rows.append(.footnote(L("Rame %@", vehicle)))
         }
         return rows
     }

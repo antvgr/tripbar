@@ -1,0 +1,154 @@
+/* La clé est le texte français passé à L("…") dans Sources/. Les spécificateurs de format
+   (%d, %@, %1$@…) doivent se retrouver à l'identique : scripts/check_l10n.py le vérifie. */
+
+/* Panneau : états sans trajet */
+"Recherche du réseau embarqué…" = "Looking for onboard network…";
+"Aucun trajet en cours" = "No trip in progress";
+"Connectez-vous au WiFi à bord : le trajet s'affiche tout seul." = "Connect to the onboard WiFi: your trip shows up automatically.";
+"Réseaux pris en charge" = "Supported networks";
+"Réessayer" = "Retry";
+"Serveur démo indisponible" = "Demo server unavailable";
+"Démarrez-le avec ./start_demo_server.sh" = "Start it with ./start_demo_server.sh";
+"Ouvrir le panneau démo" = "Open demo panel";
+
+/* Panneau : trajet */
+"n° %@" = "No. %@";
+"+%d min" = "+%d min";
+"Prochain arrêt" = "Next stop";
+"Arrivée à" = "Arriving at";
+"arrivée %@" = "arrives %@";
+"voie" = "platform";
+"voie %@" = "platform %@";
+"À quai" = "At platform";
+"À l'arrêt" = "Stopped";
+"à l'arrêt" = "stopped";
+"km/h" = "km/h";
+"%d km/h" = "%d km/h";
+"%d min" = "%d min";
+"%1$d h %2$02d" = "%1$d h %2$02d";
+"%d arrêt" = "%d stop";
+"%d arrêts" = "%d stops";
+"voir la desserte" = "show stops";
+"masquer la desserte" = "hide stops";
+"%d appareil sur le WiFi" = "%d device on WiFi";
+"%d appareils sur le WiFi" = "%d devices on WiFi";
+"quota remis à zéro à %@" = "quota resets at %@";
+"Actualisé à %1$@ · prochaine dans %2$d s" = "Updated at %1$@ · next in %2$d s";
+
+/* Volumes de données */
+"%.1f Go" = "%.1f GB";
+"%.1f Mo" = "%.1f MB";
+"%.0f Mo" = "%.0f MB";
+"%@ utilisés" = "%@ used";
+"%@ restants" = "%@ left";
+
+/* Pastille de la barre de menus */
+"En gare de %@" = "At %@";
+"⚠ +%dmin" = "⚠ +%dmin";
+"%dmin" = "%dmin";
+"%dh" = "%dh";
+"%1$dh%2$02d" = "%1$dh%2$02d";
+
+/* Métriques des réseaux */
+"Rame %@" = "Trainset %@";
+"rame %@" = "trainset %@";
+"1re classe" = "1st class";
+"2e classe" = "2nd class";
+"%d m" = "%d m";
+"%d m d'altitude" = "%d m altitude";
+"%1$d m · %2$d ft" = "%1$d m · %2$d ft";
+"Cap %d°" = "Heading %d°";
+"Cap %1$@ (%2$d°)" = "Heading %1$@ (%2$d°)";
+"vitesse déduite de la position" = "speed derived from position";
+"Hors ligne" = "Offline";
+"%1$d/%2$d liens" = "%1$d/%2$d links";
+"%d dBm" = "%d dBm";
+"Débit max %.0f Mbit/s" = "Max %.0f Mbit/s";
+"%d appareil en ligne" = "%d device online";
+"%d appareils en ligne" = "%d devices online";
+"%1$d appareil en ligne sur %2$d" = "%1$d of %2$d devices online";
+"%1$d appareils en ligne sur %2$d" = "%1$d of %2$d devices online";
+"%d connecté" = "%d connected";
+"%d connectés" = "%d connected";
+"Reste %d min" = "%d min left";
+"Reste %d h" = "%d h left";
+"Reste %1$d h %2$d" = "%1$d h %2$d min left";
+"Reste %d km" = "%d km left";
+"Moyenne %d km/h" = "Avg %d km/h";
+"Desserte et horaires non fournis par le WiFi %@." = "Stops and timetable not provided by %@ WiFi.";
+"%1$d satellite · desserte et horaires non fournis par le WiFi %2$@." = "%1$d satellite · stops and timetable not provided by %2$@ WiFi.";
+"%1$d satellites · desserte et horaires non fournis par le WiFi %2$@." = "%1$d satellites · stops and timetable not provided by %2$@ WiFi.";
+"Saisis le numéro de train (réglages) pour afficher la desserte." = "Enter the train number (settings) to show the stops.";
+"Desserte du train %@ introuvable." = "No stops found for train %@.";
+"Horaires théoriques (tchoo.net) : position estimée, sans retard en direct." = "Scheduled times (tchoo.net): estimated position, no live delays.";
+
+/* Connectivité ICE : état courant, puis prévision */
+"Internet fort" = "Strong internet";
+"Internet moyen" = "Fair internet";
+"Internet faible" = "Weak internet";
+"Internet instable" = "Unstable internet";
+"Internet inconnu" = "Internet unknown";
+"Internet coupé" = "No internet";
+"Internet %@" = "Internet %@";
+"signal fort prévu dans %d min" = "strong signal expected in %d min";
+"signal moyen prévu dans %d min" = "fair signal expected in %d min";
+"signal faible prévu dans %d min" = "weak signal expected in %d min";
+"signal instable prévu dans %d min" = "unstable signal expected in %d min";
+"signal inconnu prévu dans %d min" = "unknown signal expected in %d min";
+"signal coupé prévu dans %d min" = "no signal expected in %d min";
+"signal %1$@ prévu dans %2$d min" = "%1$@ signal expected in %2$d min";
+
+/* Points cardinaux (« O » = ouest) */
+"N" = "N";
+"NNE" = "NNE";
+"NE" = "NE";
+"ENE" = "ENE";
+"E" = "E";
+"ESE" = "ESE";
+"SE" = "SE";
+"SSE" = "SSE";
+"S" = "S";
+"SSO" = "SSW";
+"SO" = "SW";
+"OSO" = "WSW";
+"O" = "W";
+"ONO" = "WNW";
+"NO" = "NW";
+"NNO" = "NNW";
+
+/* Bar-restaurant */
+"Bar-restaurant" = "Onboard restaurant";
+"Retour" = "Back";
+"%1$d sur %2$d" = "%1$d of %2$d";
+"Chargement de la carte…" = "Loading menu…";
+"Carte indisponible" = "Menu unavailable";
+"Le service de commande à bord n'est pas actif sur ce train." = "Onboard ordering isn't active on this train.";
+"Épuisé" = "Sold out";
+
+/* Pied de page et réglages */
+"Actualiser" = "Refresh";
+"À propos" = "About";
+"Quitter" = "Quit";
+"Réglages" = "Settings";
+"Gare d'arrivée" = "Arrival station";
+"Numéro de train…" = "Train number…";
+"Notification avant arrivée" = "Notify before arrival";
+"Délai de notification" = "Notification lead time";
+"Type de notification" = "Notification type";
+"Gare d'arrivée sélectionnée" = "Selected arrival station";
+"Prochaine gare" = "Next station";
+"Notifier un changement de voie" = "Notify of platform changes";
+"Développement" = "Development";
+"Mode Démo (serveur local)" = "Demo mode (local server)";
+"Réseau simulé" = "Simulated network";
+"Copier le JSON" = "Copy JSON";
+
+/* Notifications et saisie du numéro de train */
+"Changement de voie" = "Platform change";
+"%1$@ : voie %2$@ au lieu de %3$@." = "%1$@: platform %2$@ instead of %3$@.";
+"Arrivée imminente" = "Arriving soon";
+"Vous arrivez à %1$@ dans environ %2$d min." = "You will arrive at %1$@ in about %2$d min.";
+"Numéro de train" = "Train number";
+"Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro (ex. 860519) pour la charger ; laisse vide pour l'effacer." = "This train's WiFi doesn't provide its stops. Enter the number (e.g. 860519) to load them; leave empty to clear it.";
+"Valider" = "OK";
+"Annuler" = "Cancel";

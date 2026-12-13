@@ -93,7 +93,7 @@ private struct LoadingView: View {
     var body: some View {
         VStack(spacing: 12) {
             IdleRouteMark()
-            Text("Recherche du réseau embarqué…")
+            Text(L("Recherche du réseau embarqué…"))
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
         }
@@ -112,22 +112,22 @@ private struct NotConnectedView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 IdleRouteMark()
-                Text(demoMode ? "Serveur démo indisponible" : "Aucun trajet en cours")
+                Text(demoMode ? L("Serveur démo indisponible") : L("Aucun trajet en cours"))
                     .font(.system(size: 18, weight: .semibold))
                 Text(demoMode
-                     ? "Démarrez-le avec ./start_demo_server.sh"
-                     : "Connectez-vous au WiFi à bord : le trajet s'affiche tout seul.")
+                     ? L("Démarrez-le avec ./start_demo_server.sh")
+                     : L("Connectez-vous au WiFi à bord : le trajet s'affiche tout seul."))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if demoMode {
-                PanelButton(title: "Ouvrir le panneau démo") { store.onOpenDemoPanel() }
+                PanelButton(title: L("Ouvrir le panneau démo")) { store.onOpenDemoPanel() }
             } else {
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Réseaux pris en charge")
+                    Text(L("Réseaux pris en charge"))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 7) {
@@ -143,7 +143,7 @@ private struct NotConnectedView: View {
                         }
                     }
                 }
-                PanelButton(title: "Réessayer") { store.onRefresh() }
+                PanelButton(title: L("Réessayer")) { store.onRefresh() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -212,6 +212,12 @@ private struct ConnectedView: View {
         .frame(maxHeight: 560)
     }
 
+    private var toggleTitle: String {
+        let count = state.stops.count
+        let stops = count > 1 ? L("%d arrêts", count) : L("%d arrêt", count)
+        return stops + " · " + (showsStops ? L("masquer la desserte") : L("voir la desserte"))
+    }
+
     private var stopsDisclosure: some View {
         Button {
             showsStops.toggle()
@@ -219,7 +225,7 @@ private struct ConnectedView: View {
             store.onLayoutChanged()
         } label: {
             HStack {
-                Text("\(state.stops.count) arrêts · \(showsStops ? "masquer" : "voir") la desserte")
+                Text(toggleTitle)
                 Spacer()
                 Image(systemName: showsStops ? "chevron.up" : "chevron.down")
             }
@@ -249,7 +255,7 @@ private struct HeaderView: View {
     /// et Eurostar n'en expose aucun, l'en-tête se réduit alors au logo.
     private var title: String? {
         let number = state.trainNumber.flatMap { $0.isEmpty ? nil : $0 }
-        guard logo == nil else { return number.map { "n° \($0)" } }
+        guard logo == nil else { return number.map { L("n° %@", $0) } }
         let name = state.provider.displayName
         return number.map { "\(name) \($0)" } ?? name
     }
@@ -275,7 +281,7 @@ private struct HeaderView: View {
             }
             Spacer(minLength: 8)
             if state.delayMin > 0 {
-                Chip(symbol: "clock", text: "+\(state.delayMin) min", foreground: .orange,
+                Chip(symbol: "clock", text: L("+%d min", state.delayMin), foreground: .orange,
                      background: Color.orange.opacity(0.16))
             }
         }
@@ -296,7 +302,7 @@ private struct HeroView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let stop = nextStop {
-                Text(stop.id == state.stops.last?.id ? "Arrivée à" : "Prochain arrêt")
+                Text(stop.id == state.stops.last?.id ? L("Arrivée à") : L("Prochain arrêt"))
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                 Text(stop.label)
@@ -316,11 +322,11 @@ private struct HeroView: View {
                         .foregroundColor(.secondary)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(state.speedKmh > 0 ? "\(state.speedKmh)" : "À l'arrêt")
+                    Text(state.speedKmh > 0 ? "\(state.speedKmh)" : L("À l'arrêt"))
                         .font(.system(size: 32, weight: .semibold, design: .rounded))
                         .foregroundColor(state.provider.accent)
                     if state.speedKmh > 0 {
-                        Text("km/h")
+                        Text(L("km/h"))
                             .font(.system(size: 13))
                             .foregroundColor(.secondary)
                     }
@@ -343,13 +349,13 @@ private struct HeroView: View {
         let showsTime = HeroView.countdown(to: stop.arrivalDate) != nil && !stop.realTime.isEmpty
         HStack(spacing: 4) {
             if showsTime {
-                Text("arrivée \(stop.realTime)")
+                Text(L("arrivée %@", stop.realTime))
                 if stop.delayMin > 0, !stop.theoricTime.isEmpty, stop.theoricTime != stop.realTime {
                     Text(stop.theoricTime).strikethrough()
                 }
             }
             if let platform = stop.platform, !platform.isEmpty {
-                Text(showsTime ? "· voie \(platform)" : "voie \(platform)")
+                Text((showsTime ? "· " : "") + L("voie %@", platform))
                     .foregroundColor(stop.platformChanged ? .orange : .secondary)
             }
         }
@@ -362,9 +368,9 @@ private struct HeroView: View {
     static func countdown(to date: Date?, now: Date = Date()) -> String? {
         guard let date else { return nil }
         let minutes = Int((date.timeIntervalSince(now) / 60).rounded(.up))
-        if minutes <= 0 { return "À quai" }
-        if minutes < 60 { return "\(minutes) min" }
-        return String(format: "%d h %02d", minutes / 60, minutes % 60)
+        if minutes <= 0 { return L("À quai") }
+        if minutes < 60 { return L("%d min", minutes) }
+        return L("%1$d h %2$02d", minutes / 60, minutes % 60)
     }
 }
 
@@ -463,8 +469,10 @@ private struct ChipsView: View {
     /// Ce qui ne tient pas dans une pastille : appareils connectés, remise à zéro du quota.
     private var footnote: String? {
         var parts: [String] = []
-        if let devices = state.wifiDevices { parts.append("\(devices) appareils sur le WiFi") }
-        if let reset = state.dataResetTime, dataText != nil { parts.append("quota remis à zéro à \(reset)") }
+        if let devices = state.wifiDevices {
+            parts.append(devices > 1 ? L("%d appareils sur le WiFi", devices) : L("%d appareil sur le WiFi", devices))
+        }
+        if let reset = state.dataResetTime, dataText != nil { parts.append(L("quota remis à zéro à %@", reset)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -474,7 +482,7 @@ private struct ChipsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     if showsSpeed {
-                        Chip(symbol: "speedometer", text: "\(state.speedKmh) km/h")
+                        Chip(symbol: "speedometer", text: L("%d km/h", state.speedKmh))
                     }
                     if let quality = state.wifiQuality {
                         Chip(symbol: quality >= 3 ? "wifi" : "wifi.exclamationmark",
@@ -598,7 +606,7 @@ private struct StopRowView: View {
         if let platform = stop.platform, !platform.isEmpty {
             if stop.platformChanged, let scheduled = stop.scheduledPlatform {
                 HStack(spacing: 3) {
-                    Text("voie")
+                    Text(L("voie"))
                         .foregroundColor(.secondary)
                     Text(scheduled)
                         .strikethrough()
@@ -609,7 +617,7 @@ private struct StopRowView: View {
                 .font(.system(size: 11, weight: .medium))
                 .fixedSize()
             } else {
-                Text("voie \(platform)")
+                Text(L("voie %@", platform))
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .fixedSize()
@@ -704,7 +712,7 @@ private struct RefreshStatusView: View {
         guard let last = store.lastRefreshDate else { return nil }
         let elapsed = now.timeIntervalSince(last)
         let remaining = max(0, Int((store.refreshInterval - elapsed).rounded()))
-        return "Actualisé à \(RefreshStatusView.timeFormatter.string(from: last)) · prochaine dans \(remaining) s"
+        return L("Actualisé à %1$@ · prochaine dans %2$d s", RefreshStatusView.timeFormatter.string(from: last), remaining)
     }
 }
 
@@ -735,13 +743,13 @@ private struct OnboardMenuView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
-            .help("Retour")
+            .help(L("Retour"))
 
-            Text("Bar-restaurant")
+            Text(L("Bar-restaurant"))
                 .font(.system(size: 13, weight: .semibold))
             Spacer(minLength: 4)
             if case let .loaded(menu) = store.menu {
-                Chip(symbol: "checkmark", text: "\(menu.availableCount) sur \(menu.itemCount)")
+                Chip(symbol: "checkmark", text: L("%1$d sur %2$d", menu.availableCount, menu.itemCount))
             }
         }
         .padding(.horizontal, 12)
@@ -754,7 +762,7 @@ private struct OnboardMenuView: View {
         case .idle, .loading:
             VStack(spacing: 10) {
                 ProgressView()
-                Text("Chargement de la carte…")
+                Text(L("Chargement de la carte…"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
@@ -766,9 +774,9 @@ private struct OnboardMenuView: View {
                 Image(systemName: "fork.knife")
                     .font(.system(size: 20))
                     .foregroundColor(.secondary)
-                Text("Carte indisponible")
+                Text(L("Carte indisponible"))
                     .font(.system(size: 18, weight: .semibold))
-                Text("Le service de commande à bord n'est pas actif sur ce train.")
+                Text(L("Le service de commande à bord n'est pas actif sur ce train."))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -786,7 +794,7 @@ private struct OnboardMenuView: View {
                                 Text(category.name)
                                     .font(.system(size: 15, weight: .semibold))
                                 Spacer()
-                                Text("\(category.availableCount) sur \(category.items.count)")
+                                Text(L("%1$d sur %2$d", category.availableCount, category.items.count))
                                     .font(.system(size: 11))
                                     .foregroundColor(.secondary)
                             }
@@ -827,7 +835,7 @@ private struct OnboardMenuView: View {
                         .fixedSize()
                 }
             } else {
-                Text("Épuisé")
+                Text(L("Épuisé"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(.secondary)
                     .padding(.horizontal, 6)
@@ -855,18 +863,18 @@ private struct FooterView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            footerButton("arrow.2.circlepath", help: "Actualiser") { store.onRefresh() }
+            footerButton("arrow.2.circlepath", help: L("Actualiser")) { store.onRefresh() }
 
             if showsMenuButton {
-                footerButton("fork.knife", help: "Bar-restaurant") { store.onOpenMenu() }
+                footerButton("fork.knife", help: L("Bar-restaurant")) { store.onOpenMenu() }
             }
 
             settingsMenu
 
             Spacer()
 
-            footerButton("info.circle", help: "À propos") { store.onOpenAbout() }
-            footerButton("power", help: "Quitter") { store.onQuit() }
+            footerButton("info.circle", help: L("À propos")) { store.onOpenAbout() }
+            footerButton("power", help: L("Quitter")) { store.onQuit() }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -896,7 +904,7 @@ private struct FooterView: View {
     private var settingsMenu: some View {
         Menu {
             if let arrival = arrival {
-                Menu("Gare d'arrivée") {
+                Menu(L("Gare d'arrivée")) {
                     ForEach(arrival.options) { option in
                         Button {
                             store.onSelectArrival(option.id)
@@ -909,7 +917,7 @@ private struct FooterView: View {
             }
 
             if connectedState?.provider.features.contains(.manualTrainNumber) == true {
-                Button("Numéro de train…") { store.onPromptTrainNumber() }
+                Button(L("Numéro de train…")) { store.onPromptTrainNumber() }
                 Divider()
             }
 
@@ -918,32 +926,32 @@ private struct FooterView: View {
                     notifyEnabled.toggle()
                     store.onSettingsChanged()
                 } label: {
-                    checkLabel("Notification avant arrivée", on: notifyEnabled)
+                    checkLabel(L("Notification avant arrivée"), on: notifyEnabled)
                 }
 
-                Menu("Délai de notification") {
+                Menu(L("Délai de notification")) {
                     ForEach(leadTimes, id: \.self) { minutes in
                         Button {
                             notifyMinutes = minutes
                             store.onSettingsChanged()
                         } label: {
-                            checkLabel("\(minutes) min", on: notifyMinutes == minutes)
+                            checkLabel(L("%d min", minutes), on: notifyMinutes == minutes)
                         }
                     }
                 }
 
-                Menu("Type de notification") {
+                Menu(L("Type de notification")) {
                     Button {
                         notifyTarget = "selectedArrival"
                         store.onSettingsChanged()
                     } label: {
-                        checkLabel("Gare d'arrivée sélectionnée", on: notifyTarget == "selectedArrival")
+                        checkLabel(L("Gare d'arrivée sélectionnée"), on: notifyTarget == "selectedArrival")
                     }
                     Button {
                         notifyTarget = "nextStop"
                         store.onSettingsChanged()
                     } label: {
-                        checkLabel("Prochaine gare", on: notifyTarget == "nextStop")
+                        checkLabel(L("Prochaine gare"), on: notifyTarget == "nextStop")
                     }
                 }
 
@@ -951,7 +959,7 @@ private struct FooterView: View {
                     notifyPlatform.toggle()
                     store.onSettingsChanged()
                 } label: {
-                    checkLabel("Notifier un changement de voie", on: notifyPlatform)
+                    checkLabel(L("Notifier un changement de voie"), on: notifyPlatform)
                 }
             }
 
@@ -962,19 +970,19 @@ private struct FooterView: View {
         }
         .menuStyle(BorderlessButtonMenuStyle())
         .fixedSize()
-        .help("Réglages")
+        .help(L("Réglages"))
     }
 
     /// Sous-menu des réglages : un pictogramme de débogage n'a pas sa place dans le pied de page.
     private var debugMenu: some View {
-        Menu("Développement") {
+        Menu(L("Développement")) {
             Button {
                 store.onToggleDemo()
             } label: {
-                checkLabel("Mode Démo (serveur local)", on: demoMode)
+                checkLabel(L("Mode Démo (serveur local)"), on: demoMode)
             }
             if demoMode {
-                Menu("Réseau simulé") {
+                Menu(L("Réseau simulé")) {
                     ForEach(TrainProviders.all, id: \.descriptor.id) { source in
                         Button {
                             store.onSetDemoOperator(source.descriptor.id)
@@ -984,12 +992,12 @@ private struct FooterView: View {
                     }
                 }
             }
-            Button("Ouvrir le panneau démo") { store.onOpenDemoPanel() }
+            Button(L("Ouvrir le panneau démo")) { store.onOpenDemoPanel() }
             Divider()
             Button {
                 store.onCopyJSON()
             } label: {
-                Label("Copier le JSON", systemImage: "doc.on.doc")
+                Label(L("Copier le JSON"), systemImage: "doc.on.doc")
             }
         }
     }

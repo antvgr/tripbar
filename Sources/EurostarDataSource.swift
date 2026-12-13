@@ -61,7 +61,7 @@ final class EurostarDataSource: TrainDataSource {
             provider: descriptor,
             // La plateforme Icomera n'expose aucun numéro commercial, seulement la rame.
             trainNumber: nil,
-            headerSubtitle: snap.rameNumber.map { "Rame \($0)" } ?? snap.systemName,
+            headerSubtitle: snap.rameNumber.map { L("Rame %@", $0) } ?? snap.systemName,
             speedKmh: snap.speedKmh
         )
 
@@ -78,8 +78,8 @@ final class EurostarDataSource: TrainDataSource {
 
     private func badge(for snap: EurostarSnapshot) -> StatusBadge {
         let text = snap.speedKmh > 0
-            ? "\(descriptor.displayName) · \(snap.speedKmh) km/h"
-            : "\(descriptor.displayName) · à l'arrêt"
+            ? "\(descriptor.displayName) · \(L("%d km/h", snap.speedKmh))"
+            : "\(descriptor.displayName) · \(L("à l'arrêt"))"
         return StatusBadge(text: text, progress: nil)
     }
 
@@ -88,21 +88,21 @@ final class EurostarDataSource: TrainDataSource {
 
         if let latitude = snap.latitude, let longitude = snap.longitude {
             let text = String(format: "%.4f° %@ · %.4f° %@",
-                              abs(latitude), latitude >= 0 ? "N" : "S",
-                              abs(longitude), longitude >= 0 ? "E" : "O")
+                              abs(latitude), latitude >= 0 ? L("N") : L("S"),
+                              abs(longitude), longitude >= 0 ? L("E") : L("O"))
             rows.append(MetricRow(id: "position", symbol: "location.fill", text: text))
         }
         if let altitude = snap.altitudeM {
             rows.append(MetricRow(id: "altitude",
                                   symbol: "arrow.up",
-                                  text: "\(Int(altitude.rounded())) m d'altitude",
+                                  text: L("%d m d'altitude", Int(altitude.rounded())),
                                   span: .half))
         }
         // Le cap n'a pas de sens à l'arrêt : le GPS dérive.
         if let heading = snap.headingDeg, snap.speedKmh > 0 {
             rows.append(MetricRow(id: "heading",
                                   symbol: "location.north.fill",
-                                  text: "Cap \(EurostarDataSource.cardinal(heading)) (\(Int(heading.rounded()))°)",
+                                  text: L("Cap %1$@ (%2$d°)", EurostarDataSource.cardinal(heading), Int(heading.rounded())),
                                   span: .half))
         }
         if let uplink = uplinkText(snap) {
@@ -117,31 +117,38 @@ final class EurostarDataSource: TrainDataSource {
             rows.append(MetricRow(id: "operators", symbol: "simcard", text: text))
         }
         if let online = snap.devicesOnline {
-            var text = "\(online) appareil\(online > 1 ? "s" : "") en ligne"
-            if let total = snap.devicesTotal, total > online { text += " sur \(total)" }
+            let text: String
+            if let total = snap.devicesTotal, total > online {
+                text = online > 1
+                    ? L("%1$d appareils en ligne sur %2$d", online, total)
+                    : L("%1$d appareil en ligne sur %2$d", online, total)
+            } else {
+                text = online > 1 ? L("%d appareils en ligne", online) : L("%d appareil en ligne", online)
+            }
             rows.append(MetricRow(id: "devices", symbol: "person.2.fill", text: text))
         }
         // Sans quota annoncé, la jauge de données n'est pas affichable : on montre la conso brute.
         if snap.dataLimitMB == nil, let used = snap.dataUsedMB {
             rows.append(MetricRow(id: "data",
                                   symbol: "arrow.up.arrow.down.circle",
-                                  text: "\(DataVolume.label(used)) utilisés"))
+                                  text: L("%@ utilisés", DataVolume.label(used))))
         }
         if let mbps = snap.bandwidthDownMbps {
             rows.append(MetricRow(id: "bandwidth",
                                   symbol: "speedometer",
-                                  text: String(format: "Débit max %.0f Mbit/s", mbps),
+                                  text: L("Débit max %.0f Mbit/s", mbps),
                                   span: .half))
         }
         if let text = EurostarDataSource.sessionLeftText(snap.sessionSecondsLeft) {
             rows.append(MetricRow(id: "session", symbol: "hourglass", text: text, span: .half))
         }
 
-        let network = "le WiFi \(descriptor.displayName)"
-        var footnote = "Desserte et horaires non fournis par \(network)."
+        let network = descriptor.displayName
+        var footnote = L("Desserte et horaires non fournis par le WiFi %@.", network)
         if let satellites = snap.satellites {
-            let label = satellites > 1 ? "\(satellites) satellites" : "\(satellites) satellite"
-            footnote = "\(label) · desserte et horaires non fournis par \(network)."
+            footnote = satellites > 1
+                ? L("%1$d satellites · desserte et horaires non fournis par le WiFi %2$@.", satellites, network)
+                : L("%1$d satellite · desserte et horaires non fournis par le WiFi %2$@.", satellites, network)
         }
         rows.append(.footnote(footnote))
 
@@ -152,27 +159,27 @@ final class EurostarDataSource: TrainDataSource {
     private static func sessionLeftText(_ seconds: Int?) -> String? {
         guard let seconds, seconds > 0 else { return nil }
         let minutes = seconds / 60
-        guard minutes >= 60 else { return "Reste \(max(1, minutes)) min" }
+        guard minutes >= 60 else { return L("Reste %d min", max(1, minutes)) }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest > 0 ? "Reste \(hours) h \(rest)" : "Reste \(hours) h"
+        return rest > 0 ? L("Reste %1$d h %2$d", hours, rest) : L("Reste %d h", hours)
     }
 
     /// « 4G · 5/5 liens · -35 dBm », ou « Hors ligne » si le routeur n'a plus de lien montant.
     private func uplinkText(_ snap: EurostarSnapshot) -> String? {
-        if snap.isOnline == false && snap.uplinkLinksUp == 0 { return "Hors ligne" }
+        if snap.isOnline == false && snap.uplinkLinksUp == 0 { return L("Hors ligne") }
 
         var parts: [String] = []
         if let technology = snap.technologyLabel { parts.append(technology) }
-        if snap.uplinkLinksTotal > 0 { parts.append("\(snap.uplinkLinksUp)/\(snap.uplinkLinksTotal) liens") }
-        if let rssi = snap.uplinkRSSI { parts.append("\(rssi) dBm") }
+        if snap.uplinkLinksTotal > 0 { parts.append(L("%1$d/%2$d liens", snap.uplinkLinksUp, snap.uplinkLinksTotal)) }
+        if let rssi = snap.uplinkRSSI { parts.append(L("%d dBm", rssi)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    /// Cap en degrés → point cardinal français (16 secteurs, « O » pour ouest).
+    /// Cap en degrés → point cardinal (16 secteurs). Les clés sont françaises, « O » pour ouest.
     private static func cardinal(_ degrees: Double) -> String {
-        let names = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-                     "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"]
+        let names = [L("N"), L("NNE"), L("NE"), L("ENE"), L("E"), L("ESE"), L("SE"), L("SSE"),
+                     L("S"), L("SSO"), L("SO"), L("OSO"), L("O"), L("ONO"), L("NO"), L("NNO")]
         let normalized = degrees.truncatingRemainder(dividingBy: 360)
         let positive = normalized < 0 ? normalized + 360 : normalized
         return names[Int((positive / 22.5).rounded()) % names.count]

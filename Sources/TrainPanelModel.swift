@@ -139,17 +139,17 @@ enum DataVolume {
     /// "16,9 Mo", "1,0 Go" — bascule en Go au-delà de 1000 Mo.
     static func label(_ megabytes: Double) -> String {
         if megabytes >= 1000 {
-            return String(format: "%.1f Go", locale: .current, megabytes / 1000)
+            return L("%.1f Go", megabytes / 1000)
         }
-        return String(format: "%.1f Mo", locale: .current, megabytes)
+        return L("%.1f Mo", megabytes)
     }
 
     /// Variante compacte pour la barre des menus : pas de décimale en Mo ("983 Mo", "1,4 Go").
     static func compactLabel(_ megabytes: Double) -> String {
         if megabytes >= 1000 {
-            return String(format: "%.1f Go", locale: .current, megabytes / 1000)
+            return L("%.1f Go", megabytes / 1000)
         }
-        return String(format: "%.0f Mo", locale: .current, megabytes)
+        return L("%.0f Mo", megabytes)
     }
 }
 
