@@ -635,7 +635,7 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func openAbout() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/antvgr/sncfwifi-macwidget")!)
+        NSWorkspace.shared.open(URL(string: "https://github.com/antvgr/tripbar")!)
     }
 
     @objc private func copyDebugData() {

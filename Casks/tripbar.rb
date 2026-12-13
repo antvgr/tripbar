@@ -2,10 +2,10 @@ cask "tripbar" do
   version :latest
   sha256 :no_check
 
-  url "https://github.com/antvgr/sncfwifi-macwidget/releases/latest/download/TripBar.zip"
+  url "https://github.com/antvgr/tripbar/releases/latest/download/TripBar.zip"
   name "TripBar"
   desc "Menu bar widget showing live journey info from onboard train and plane WiFi"
-  homepage "https://github.com/antvgr/sncfwifi-macwidget"
+  homepage "https://github.com/antvgr/tripbar"
 
   depends_on macos: :big_sur
 
