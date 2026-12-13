@@ -9,7 +9,9 @@ trajet : prochain arrêt, retard, vitesse, qualité du WiFi, données consommée
 du portail WiFi embarqué, en lecture seule, sans authentification ni compte.
 
 <p align="center">
-  <img src="img/sncf-panel.gif" width="55%" alt="Le panneau du widget à bord d'un TGV INOUI" />
+  <img src="img/sncf-panel.png" width="42%" alt="Le panneau du widget à bord d'un TGV INOUI" />
+  &nbsp;&nbsp;
+  <img src="img/not-connected.png" width="42%" alt="Le panneau hors d'un réseau pris en charge" />
 </p>
 
 ## Fonctionnalités
@@ -123,7 +125,7 @@ voir [docs/mode-demo.md](docs/mode-demo.md).
 ## Contribuer
 
 Les contributions sont bienvenues, en particulier les relevés faits à bord
-(**Debug → Copier le JSON** copie les réponses brutes du portail). Ajouter un réseau tient en un
+(**Réglages → Développement → Copier le JSON** copie les réponses brutes du portail). Ajouter un réseau tient en un
 fichier Swift : la marche à suivre est dans
 [docs/ajouter-un-reseau.md](docs/ajouter-un-reseau.md).
 

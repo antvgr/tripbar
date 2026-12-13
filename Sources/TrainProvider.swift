@@ -146,7 +146,7 @@ enum TrainProviders {
     }
 
     /// Réseau rejoué par le serveur démo (voir `scripts/demo_server.py`), choisi dans
-    /// **Debug → Réseau simulé** : le serveur sert les deux plateformes en parallèle.
+    /// **Réglages → Développement → Réseau simulé** : le serveur sert les deux plateformes en parallèle.
     static var demoSource: TrainDataSource? {
         source(id: MockTrainData.shared.demoProviderId) ?? all.first
     }

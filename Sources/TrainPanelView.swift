@@ -15,7 +15,24 @@ extension Color {
 
 extension TrainProviderDescriptor {
     /// Couleur d'accent du panneau. Portée par le descripteur : aucune vue ne connaît le réseau.
-    var accent: Color { Color(hex: accentHex) }
+    /// Les teintes de marque sont sombres (carmillon, bleu nuit) et s'éteignent sur fond sombre :
+    /// en mode sombre on garde la teinte mais on l'éclaircit.
+    var accent: Color {
+        let base = NSColor(srgbRed: CGFloat((accentHex >> 16) & 0xFF) / 255,
+                           green: CGFloat((accentHex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(accentHex & 0xFF) / 255,
+                           alpha: 1)
+        return Color(NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? TrainProviderDescriptor.lightened(base) : base
+        })
+    }
+
+    static func lightened(_ color: NSColor) -> NSColor {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        return NSColor(hue: hue, saturation: min(saturation, 0.5), brightness: max(brightness, 0.92), alpha: alpha)
+    }
 
     /// Logo de marque déposé dans `Resources/Logos/` : `logo-<id>.png` (+ `@2x`), et
     /// `logo-<id>-dark.png` pour une variante sombre facultative. Les logos étant des marques
@@ -60,16 +77,28 @@ struct TrainPanelView: View {
 
 // MARK: - États simples
 
+/// La barre de trajet de l'icône, sans position : aucun trajet en cours.
+private struct IdleRouteMark: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle().fill(Color.secondary).frame(width: 12, height: 12)
+            Capsule().fill(Color.secondary.opacity(0.35)).frame(width: 46, height: 4)
+            Circle().strokeBorder(Color.secondary, lineWidth: 2.5).frame(width: 12, height: 12)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct LoadingView: View {
     var body: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text("Chargement…")
-                .font(.callout)
+        VStack(spacing: 12) {
+            IdleRouteMark()
+            Text("Recherche du réseau embarqué…")
+                .font(.system(size: 12))
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
+        .padding(.vertical, 34)
     }
 }
 
@@ -77,32 +106,65 @@ private struct NotConnectedView: View {
     @EnvironmentObject var store: TrainStore
     let demoMode: Bool
 
+    private let columns = [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: demoMode ? "network.slash" : "wifi.slash")
-                .font(.system(size: 34, weight: .light))
-                .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                IdleRouteMark()
+                Text(demoMode ? "Serveur démo indisponible" : "Aucun trajet en cours")
+                    .font(.system(size: 18, weight: .semibold))
+                Text(demoMode
+                     ? "Démarrez-le avec ./start_demo_server.sh"
+                     : "Connectez-vous au WiFi à bord : le trajet s'affiche tout seul.")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if demoMode {
-                Text("Serveur démo indisponible")
-                    .font(.headline)
-                Text("Démarre-le avec ./start_demo_server.sh")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Button("Ouvrir le panneau démo") { store.onOpenDemoPanel() }
+                PanelButton(title: "Ouvrir le panneau démo") { store.onOpenDemoPanel() }
             } else {
-                Text("Non connecté au WiFi d'un train")
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                Text("\(TrainProviders.knownNetworkNames.joined(separator: ", ")) — ou API du train indisponible")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Réseaux pris en charge")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 7) {
+                        ForEach(TrainProviders.all, id: \.descriptor.id) { source in
+                            HStack(spacing: 6) {
+                                Image(systemName: source.descriptor.symbolName)
+                                    .foregroundColor(source.descriptor.accent)
+                                    .frame(width: 16)
+                                Text(source.descriptor.displayName)
+                                    .lineLimit(1)
+                            }
+                            .font(.system(size: 12, weight: .medium))
+                        }
+                    }
+                }
+                PanelButton(title: "Réessayer") { store.onRefresh() }
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+    }
+}
+
+private struct PanelButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Color.secondary.opacity(0.14)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }
 
@@ -133,7 +195,8 @@ private struct ConnectedView: View {
                     MetricsView(rows: state.metrics, tint: tint)
                 }
 
-                if !state.stops.isEmpty {
+                // À deux arrêts (un vol), la barre de trajet dit déjà tout.
+                if state.stops.count > 2 {
                     Divider()
                     stopsDisclosure
                     if showsStops {
@@ -146,7 +209,7 @@ private struct ConnectedView: View {
             }
             .padding(16)
         }
-        .frame(maxHeight: 460)
+        .frame(maxHeight: 560)
     }
 
     private var stopsDisclosure: some View {
@@ -233,7 +296,7 @@ private struct HeroView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let stop = nextStop {
-                Text("Prochain arrêt")
+                Text(stop.id == state.stops.last?.id ? "Arrivée à" : "Prochain arrêt")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                 Text(stop.label)
@@ -675,12 +738,10 @@ private struct OnboardMenuView: View {
             .help("Retour")
 
             Text("Bar-restaurant")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
             Spacer(minLength: 4)
             if case let .loaded(menu) = store.menu {
-                Text("\(menu.availableCount)/\(menu.itemCount)")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                Chip(symbol: "checkmark", text: "\(menu.availableCount) sur \(menu.itemCount)")
             }
         }
         .padding(.horizontal, 12)
@@ -694,51 +755,51 @@ private struct OnboardMenuView: View {
             VStack(spacing: 10) {
                 ProgressView()
                 Text("Chargement de la carte…")
-                    .font(.callout)
+                    .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 28)
+            .padding(.vertical, 34)
 
         case .unavailable:
-            VStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "fork.knife")
-                    .font(.system(size: 28, weight: .light))
+                    .font(.system(size: 20))
                     .foregroundColor(.secondary)
                 Text("Carte indisponible")
-                    .font(.headline)
-                Text("Le service de commande à bord n'est pas actif.")
-                    .font(.caption)
+                    .font(.system(size: 18, weight: .semibold))
+                Text("Le service de commande à bord n'est pas actif sur ce train.")
+                    .font(.system(size: 12))
                     .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
 
         case .loaded(let menu):
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Libellés en allemand : c'est la seule langue que l'API expose.
                     ForEach(menu.categories) { category in
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(alignment: .firstTextBaseline) {
                                 Text(category.name)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(tint)
+                                    .font(.system(size: 15, weight: .semibold))
                                 Spacer()
-                                Text("\(category.availableCount)/\(category.items.count)")
-                                    .font(.system(size: 10))
+                                Text("\(category.availableCount) sur \(category.items.count)")
+                                    .font(.system(size: 11))
                                     .foregroundColor(.secondary)
                             }
-                            ForEach(category.items) { item in
+                            .padding(.bottom, 6)
+                            ForEach(Array(category.items.enumerated()), id: \.element.id) { index, item in
+                                if index > 0 { Divider() }
                                 itemRow(item)
+                                    .padding(.vertical, 6)
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(16)
             }
             .frame(maxHeight: 420)
         }
@@ -761,14 +822,17 @@ private struct OnboardMenuView: View {
             if item.available {
                 if let price = item.price {
                     Text(price)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundColor(tint)
                         .fixedSize()
                 }
             } else {
-                Text("épuisé")
+                Text("Épuisé")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.orange)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color.secondary.opacity(0.14)))
                     .fixedSize()
             }
         }
@@ -798,7 +862,6 @@ private struct FooterView: View {
             }
 
             settingsMenu
-            debugMenu
 
             Spacer()
 
@@ -890,19 +953,21 @@ private struct FooterView: View {
                 } label: {
                     checkLabel("Notifier un changement de voie", on: notifyPlatform)
                 }
-            } else {
-                Text("Aucun réglage pour ce réseau")
             }
+
+            Divider()
+            debugMenu
         } label: {
-            Image(systemName: "gearshape.fill")
+            Image(systemName: "gearshape")
         }
         .menuStyle(BorderlessButtonMenuStyle())
         .fixedSize()
         .help("Réglages")
     }
 
+    /// Sous-menu des réglages : un pictogramme de débogage n'a pas sa place dans le pied de page.
     private var debugMenu: some View {
-        Menu {
+        Menu("Développement") {
             Button {
                 store.onToggleDemo()
             } label: {
@@ -926,12 +991,7 @@ private struct FooterView: View {
             } label: {
                 Label("Copier le JSON", systemImage: "doc.on.doc")
             }
-        } label: {
-            Image(systemName: "ladybug.fill")
         }
-        .menuStyle(BorderlessButtonMenuStyle())
-        .fixedSize()
-        .help("Debug")
     }
 
     @ViewBuilder
@@ -946,7 +1006,8 @@ private struct FooterView: View {
     private func footerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
+                .foregroundColor(.secondary)
                 .frame(width: 26, height: 24)
                 .contentShape(Rectangle())
         }

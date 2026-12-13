@@ -3,6 +3,9 @@
 Ce document décrit, pour chaque réseau, les endpoints interrogés, les unités, les particularités
 du portail et ses limites. Toutes les requêtes sont des `GET` sans authentification.
 
+Les captures du panneau sont des rendus du widget avec des données d'exemple ; celles de la
+barre de menus ont été prises à bord.
+
 - [Vue d'ensemble](#vue-densemble)
 - [Détection du réseau](#détection-du-réseau)
 - [WiFi SNCF](#wifi-sncf)
@@ -110,9 +113,9 @@ Particularités :
 Trains ICE de la Deutsche Bahn. Base : `https://iceportal.de`.
 
 <p align="center">
-  <img src="../img/ice-panel-top.png" width="38%" alt="Panneau ICE : desserte avec voies" />
+  <img src="../img/ice-panel-top.png" width="38%" alt="Panneau ICE : prochain arrêt, connectivité et rame" />
   &nbsp;&nbsp;
-  <img src="../img/ice-panel-bottom.png" width="38%" alt="Panneau ICE : connectivité et rame" />
+  <img src="../img/ice-panel-bottom.png" width="38%" alt="Panneau ICE : desserte dépliée avec les voies" />
 </p>
 <p align="center">
   <img src="../img/ice-menubar.png" width="26%" alt="Pastille en mode ICE" />
@@ -148,8 +151,6 @@ liste les articles avec prix, grammages et descriptions ; les articles épuisés
 chaque catégorie affiche son compteur de disponibilité.
 
 <p align="center">
-  <img src="../img/ice-bar.png" width="38%" alt="Accès à la carte depuis le panneau" />
-  &nbsp;&nbsp;
   <img src="../img/ice-menu.png" width="38%" alt="Carte du bar-restaurant" />
 </p>
 
@@ -267,7 +268,7 @@ Particularités :
   joignable et le widget reste « non connecté ». Le portail réellement servi sur ces rames n'est
   pas identifié ; un relevé fait à bord (nom d'hôte, endpoints) est bienvenu.
 - Les endpoints ont été relevés sur une rame continentale. La flotte transmanche est censée
-  utiliser la même plateforme ; **Debug → Copier le JSON** permet de vérifier les réponses.
+  utiliser la même plateforme ; **Réglages → Développement → Copier le JSON** permet de vérifier les réponses.
 - Une API de trajet existe (`onboard.eurostar.com/services/pis/v1/journey`, `/route`, `/stations`,
   `/vehicle`) mais répond `{"error":"journey not found"}` sur les rames testées. Tant qu'elle
   n'est pas alimentée, desserte, retard, ETA et notifications restent indisponibles.
