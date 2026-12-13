@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make_icon.sh — Génère Resources/AppIcon.icns (squircle carmillon + tram blanc).
+# make_icon.sh — Génère Resources/AppIcon.icns (squircle bleu nuit + barre de trajet).
 # À relancer uniquement si l'on veut régénérer l'icône.
 set -euo pipefail
 
