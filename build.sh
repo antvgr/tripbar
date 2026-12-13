@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# build.sh — Compile et empaquète l'app SNCFWifi dans SNCFWifi.app
+# build.sh — Compile et empaquète l'app TripBar dans TripBar.app
 # Produit un binaire universel (arm64 + x86_64) compatible Intel et Apple Silicon
 set -euo pipefail
 
-APP_NAME="SNCFWifi"
+APP_NAME="TripBar"
 APP_BUNDLE="${APP_NAME}.app"
 CONTENTS="${APP_BUNDLE}/Contents"
 MACOS_DIR="${CONTENTS}/MacOS"
@@ -17,6 +17,7 @@ SWIFT_SOURCES=(
     "${SRC_DIR}/TrainProvider.swift"
     "${SRC_DIR}/TrainAPIClient.swift"
     "${SRC_DIR}/EurostarAPIClient.swift"
+    "${SRC_DIR}/LegacyPreferences.swift"
     "${SRC_DIR}/SNCFDataSource.swift"
     "${SRC_DIR}/EurostarDataSource.swift"
     "${SRC_DIR}/ICEAPIClient.swift"
@@ -89,7 +90,7 @@ done
 sign_app() {
     xattr -cr "${APP_BUNDLE}" 2>/dev/null || true
     codesign --force --deep -s - \
-        --identifier "fr.sncf.wifi-widget" \
+        --identifier "fr.antvgr.tripbar" \
         --entitlements "Resources/entitlements.plist" \
         "${APP_BUNDLE}"
 }

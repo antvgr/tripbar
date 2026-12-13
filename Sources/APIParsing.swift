@@ -38,7 +38,7 @@ enum APIBody {
                                 timeout: TimeInterval,
                                 completion: @escaping (Data?) -> Void) {
         var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.setValue("sncfwifi-macapp/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("tripbar-macapp/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: request) { data, _, _ in completion(data) }.resume()
     }

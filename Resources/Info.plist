@@ -5,16 +5,16 @@
 <dict>
     <!-- Nom de l'exécutable dans Contents/MacOS/ -->
     <key>CFBundleExecutable</key>
-    <string>SNCFWifi</string>
+    <string>TripBar</string>
 
     <key>CFBundleIdentifier</key>
-    <string>fr.sncf.wifi-widget</string>
+    <string>fr.antvgr.tripbar</string>
 
     <key>CFBundleName</key>
-    <string>SNCFWifi</string>
+    <string>TripBar</string>
 
     <key>CFBundleDisplayName</key>
-    <string>SNCF WiFi</string>
+    <string>TripBar</string>
 
     <!-- Icône de l'app (Launchpad, Finder…). Fichier AppIcon.icns dans Contents/Resources/ -->
     <key>CFBundleIconFile</key>

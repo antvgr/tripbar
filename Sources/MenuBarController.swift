@@ -75,7 +75,7 @@ final class MenuBarController: NSObject {
         registerNotificationDefaults()
         notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in }
 
-        statusItem.button?.image = NSImage(systemSymbolName: "tram.fill", accessibilityDescription: "Train")
+        statusItem.button?.image = StatusBarImageGenerator.idleIcon()
         statusItem.button?.imagePosition = .imageLeft
 
         // Le clic ouvre le panneau flottant : ne jamais réassigner statusItem.menu.
@@ -132,6 +132,9 @@ final class MenuBarController: NSObject {
             guard let self else { return }
             self.store.route = .main
             self.sizePopoverToContent()
+        }
+        store.onLayoutChanged = { [weak self] in
+            DispatchQueue.main.async { self?.sizePopoverToContent() }
         }
         store.onSettingsChanged = { [weak self] in
             self?.lastArrivalNotifiedStopId = nil
@@ -291,7 +294,7 @@ final class MenuBarController: NSObject {
     private func probeProviders(completion: @escaping (TrainDataSource?) -> Void) {
         let sources = TrainProviders.all
         let group = DispatchGroup()
-        let syncQueue = DispatchQueue(label: "fr.sncf.wifi-widget.probe")
+        let syncQueue = DispatchQueue(label: "fr.antvgr.tripbar.probe")
         var winner: TrainDataSource?
         var finished = false
 
@@ -334,7 +337,7 @@ final class MenuBarController: NSObject {
             self.badge = nil
             self.store.route = .main
             self.store.menu = .idle
-            self.statusItem.button?.image = NSImage(systemSymbolName: "wifi.slash", accessibilityDescription: nil)
+            self.statusItem.button?.image = StatusBarImageGenerator.idleIcon()
             self.statusItem.button?.imagePosition = .imageLeft
             self.statusItem.button?.title = ""
             self.publish(.notConnected(demoMode: MockTrainData.shared.isEnabled))

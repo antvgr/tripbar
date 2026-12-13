@@ -1,4 +1,4 @@
-# SNCFWifi
+# TripBar
 
 [![Build](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml/badge.svg)](https://github.com/antvgr/sncfwifi-macwidget/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/antvgr/sncfwifi-macwidget?include_prereleases)](https://github.com/antvgr/sncfwifi-macwidget/releases/latest)
@@ -9,7 +9,9 @@ trajet : prochain arrêt, retard, vitesse, qualité du WiFi, données consommée
 du portail WiFi embarqué, en lecture seule, sans authentification ni compte.
 
 <p align="center">
-  <img src="img/sncf-panel.gif" width="55%" alt="Le panneau du widget à bord d'un TGV INOUI" />
+  <img src="img/sncf-panel.png" width="42%" alt="Le panneau du widget à bord d'un TGV INOUI" />
+  &nbsp;&nbsp;
+  <img src="img/not-connected.png" width="42%" alt="Le panneau hors d'un réseau pris en charge" />
 </p>
 
 ## Fonctionnalités
@@ -34,26 +36,26 @@ Prérequis : macOS 11 (Big Sur) ou plus récent, Apple Silicon ou Intel.
 
 ### Depuis la release GitHub
 
-1. Téléchargez `SNCFWifi.zip` depuis la
+1. Téléchargez `TripBar.zip` depuis la
    [dernière release](https://github.com/antvgr/sncfwifi-macwidget/releases/latest).
-2. Décompressez l'archive et glissez `SNCFWifi.app` dans le dossier `Applications`.
+2. Décompressez l'archive et glissez `TripBar.app` dans le dossier `Applications`.
 3. Lancez l'app : l'icône apparaît dans la barre de menus.
 
 ### Avec Homebrew
 
 ```bash
-brew tap antvgr/sncfwifi https://github.com/antvgr/sncfwifi-macwidget
-brew install --cask sncfwifi
+brew tap antvgr/tripbar https://github.com/antvgr/sncfwifi-macwidget
+brew install --cask tripbar
 ```
 
 Le cask suit la dernière release sans numéro de version : `brew upgrade` ne détecte pas les
-nouveautés. Pour mettre à jour, utilisez `brew reinstall --cask sncfwifi`.
+nouveautés. Pour mettre à jour, utilisez `brew reinstall --cask tripbar`.
 
 ## Premier lancement
 
 **Ouverture de l'app.** L'app est signée localement, sans certificat Apple Developer : macOS peut
-la bloquer au premier lancement. Faites un clic droit sur `SNCFWifi.app` puis **Ouvrir**, ou
-exécutez `xattr -dr com.apple.quarantine /Applications/SNCFWifi.app`.
+la bloquer au premier lancement. Faites un clic droit sur `TripBar.app` puis **Ouvrir**, ou
+exécutez `xattr -dr com.apple.quarantine /Applications/TripBar.app`.
 
 **Autorisation Localisation.** macOS (14.4 et plus récent) n'autorise la lecture du nom du réseau
 WiFi qu'aux apps ayant accès aux Services de localisation. Le widget demande cette autorisation
@@ -65,7 +67,7 @@ davantage de batterie.
 **Notifications.** L'autorisation est demandée au premier lancement ; elle sert aux alertes
 d'arrivée et de changement de voie, réglables depuis l'icône d'engrenage du panneau.
 
-**Lancement au démarrage.** Ajoutez `SNCFWifi.app` dans
+**Lancement au démarrage.** Ajoutez `TripBar.app` dans
 `Réglages Système > Général > Éléments de connexion`.
 
 ## Réseaux pris en charge
@@ -73,6 +75,7 @@ d'arrivée et de changement de voie, réglables depuis l'icône d'engrenage du p
 | Réseau | Trains ou avions | Ce qui est affiché |
 |---|---|---|
 | **WiFi SNCF** | TGV INOUI, Intercités | Desserte, retard et sa cause, ETA, vitesse, qualité WiFi, données consommées |
+| **WiFi Vy** | Trains Vy (Norvège), ligne de Bergen notamment | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles. Pas de desserte. Support non validé à bord |
 | **WiFi Eurostar** | Eurostar transmanche et continental (ex-Thalys) | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles, données. Pas de desserte : l'API ne la fournit pas |
 | **WIFIonICE** | ICE (Deutsche Bahn) | Desserte, retard, ETA, voie de chaque arrêt, vitesse, connectivité et sa prévision, carte du bar-restaurant |
 | **WiFi TGV Lyria** | TGV Lyria (Paris ↔ Suisse) | Desserte, ETA, vitesse, altitude, qualité WiFi. Horaires théoriques : l'API ne publie pas de retard |
@@ -105,7 +108,7 @@ Xcode ni gestionnaire de paquets : un script compile, empaquette et signe l'app.
 
 ```bash
 ./build.sh
-open SNCFWifi.app
+open TripBar.app
 ```
 
 Pour essayer le widget sans être dans un train, un serveur local rejoue les API SNCF et Eurostar :
@@ -123,7 +126,7 @@ voir [docs/mode-demo.md](docs/mode-demo.md).
 ## Contribuer
 
 Les contributions sont bienvenues, en particulier les relevés faits à bord
-(**Debug → Copier le JSON** copie les réponses brutes du portail). Ajouter un réseau tient en un
+(**Réglages → Développement → Copier le JSON** copie les réponses brutes du portail). Ajouter un réseau tient en un
 fichier Swift : la marche à suivre est dans
 [docs/ajouter-un-reseau.md](docs/ajouter-un-reseau.md).
 

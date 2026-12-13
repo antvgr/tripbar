@@ -45,10 +45,10 @@ Ajoutez le fichier à `SWIFT_SOURCES` dans `build.sh` : la liste est explicite.
 ### 4. Tester
 
 ```bash
-./build.sh && open SNCFWifi.app
+./build.sh && open TripBar.app
 ```
 
-**Debug → Copier le JSON** copie les réponses brutes reçues du portail, ainsi que le diagnostic de
+**Réglages → Développement → Copier le JSON** copie les réponses brutes reçues du portail, ainsi que le diagnostic de
 détection. Pour valider le décodage sans être à bord, compilez les sources avec un point d'entrée
 de test à la place de `Sources/main.swift`, qui appelle votre source sur des réponses
 enregistrées.
@@ -88,7 +88,7 @@ Un `TrainSnapshot` regroupe :
   (`MetricRow(id: "position", symbol: "location.fill", text: "…")`), sans vue à écrire.
 - `badge` (`StatusBadge`) : le contenu de la pastille. Avec `progress: nil`, aucune jauge n'est
   dessinée.
-- `rawPayloads` : les réponses brutes par endpoint, reprises par **Debug → Copier le JSON**.
+- `rawPayloads` : les réponses brutes par endpoint, reprises par **Réglages → Développement → Copier le JSON**.
 - `journey` (`JourneyContext`) : à fournir avec `stops` pour obtenir la desserte, l'ETA et les
   notifications d'arrivée ; `nil` si le réseau n'a pas de desserte.
 

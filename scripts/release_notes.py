@@ -67,9 +67,9 @@ def main():
                 print()
 
     print("---\n")
-    print("**Installation** — décompressez `SNCFWifi.zip` et glissez `SNCFWifi.app` dans "
+    print("**Installation** — décompressez `TripBar.zip` et glissez `TripBar.app` dans "
           "`/Applications`. L'app est signée en ad-hoc : au premier lancement, faites un clic "
-          "droit → **Ouvrir**, ou lancez `xattr -cr /Applications/SNCFWifi.app`.")
+          "droit → **Ouvrir**, ou lancez `xattr -cr /Applications/TripBar.app`.")
     print()
     print("Binaire universel (Apple Silicon + Intel), macOS 11 ou plus récent.")
 

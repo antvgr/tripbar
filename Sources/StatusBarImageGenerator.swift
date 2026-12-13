@@ -6,6 +6,37 @@ class StatusBarImageGenerator {
     /// de menus est encombrée (notamment avec l'encoche des MacBook récents).
     static let maxWidth: CGFloat = 150
 
+    /// Icône de repos (hors d'un réseau pris en charge) : la barre de trajet de l'icône de l'app,
+    /// sans position. Un pictogramme WiFi ferait doublon avec celui de macOS, juste à côté.
+    static func idleIcon() -> NSImage {
+        let size = NSSize(width: 22, height: 22)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let y = size.height / 2
+            let startX: CGFloat = 4, endX: CGFloat = 18, radius: CGFloat = 2.75
+
+            let track = NSBezierPath()
+            track.move(to: NSPoint(x: startX + radius, y: y))
+            track.line(to: NSPoint(x: endX - radius, y: y))
+            track.lineWidth = 2
+            NSColor.black.withAlphaComponent(0.4).setStroke()
+            track.stroke()
+
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: NSRect(x: startX - radius, y: y - radius, width: radius * 2, height: radius * 2)).fill()
+
+            let ringRadius = radius - 0.75
+            let ring = NSBezierPath(ovalIn: NSRect(x: endX - ringRadius, y: y - ringRadius,
+                                                   width: ringRadius * 2, height: ringRadius * 2))
+            ring.lineWidth = 1.5
+            NSColor.black.setStroke()
+            ring.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "TripBar"
+        return image
+    }
+
     /// Texte au-dessus, jauge de progression en dessous.
     /// - Parameters:
     ///   - progress: `nil` pour ne pas dessiner de jauge (réseau sans desserte connue).

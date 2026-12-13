@@ -3,9 +3,12 @@ import Foundation
 /// WiFi Eurostar (transmanche et continental ex-Thalys) : portail Icomera « Internet Ombord ».
 /// Aucune donnée de trajet : l'API PIS du portail répond `journey not found` là où elle a été
 /// testée, donc ni desserte, ni retard, ni ETA — d'où un bloc position / réseau à la place.
+///
+/// La même plateforme Icomera équipe d'autres opérateurs (Vy) : ils réutilisent cette classe avec
+/// leur propre descripteur (voir `vy`).
 final class EurostarDataSource: TrainDataSource {
 
-    let descriptor = TrainProviderDescriptor(
+    static let eurostar = TrainProviderDescriptor(
         id: "eurostar",
         displayName: "Eurostar",
         ssids: ["eurostarwifi", "eurostar wifi", "eurostar", "eurostartrainswifi", "_eurostar_wifi", "thalysnet", "_thalysnet"],
@@ -15,9 +18,31 @@ final class EurostarDataSource: TrainDataSource {
         requiresPrivateAPIHost: true
     )
 
+    /// Trains Vy (ex-NSB), ligne de Bergen notamment : portail Icomera, même API qu'Eurostar.
+    /// Pas de contrôle d'hôte privé : le comportement DNS à bord n'a pas été mesuré.
+    static let vy = TrainProviderDescriptor(
+        id: "vy",
+        displayName: "Vy",
+        ssids: ["vy-wifi", "vy wifi", "vywifi", "nsb_interaktiv", "nsb interaktiv", "nsb-wifi"],
+        accentHex: 0x00704A,
+        features: [.speed, .position, .uplink, .dataQuota],
+        apiHost: "www.ombord.info",
+        requiresPrivateAPIHost: false
+    )
+
+    let descriptor: TrainProviderDescriptor
+    private let probesPortal: Bool
     private let client = EurostarAPIClient()
 
+    /// `probesPortal: false` : le réseau n'est reconnu que par son SSID. Deux opérateurs partagent
+    /// le même portail, donc une sonde positive ne dirait pas lequel des deux est à bord.
+    init(descriptor: TrainProviderDescriptor = EurostarDataSource.eurostar, probesPortal: Bool = true) {
+        self.descriptor = descriptor
+        self.probesPortal = probesPortal
+    }
+
     func probe(completion: @escaping (Bool) -> Void) {
+        guard probesPortal else { return completion(false) }
         client.probe(completion: completion)
     }
 
@@ -112,10 +137,11 @@ final class EurostarDataSource: TrainDataSource {
             rows.append(MetricRow(id: "session", symbol: "hourglass", text: text, span: .half))
         }
 
-        var footnote = "Desserte et horaires non fournis par le WiFi Eurostar."
+        let network = "le WiFi \(descriptor.displayName)"
+        var footnote = "Desserte et horaires non fournis par \(network)."
         if let satellites = snap.satellites {
             let label = satellites > 1 ? "\(satellites) satellites" : "\(satellites) satellite"
-            footnote = "\(label) · desserte et horaires non fournis par le WiFi Eurostar."
+            footnote = "\(label) · desserte et horaires non fournis par \(network)."
         }
         rows.append(.footnote(footnote))
 

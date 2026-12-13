@@ -23,11 +23,11 @@ bord.
 
    Il écoute sur `http://127.0.0.1:8787`.
 
-2. Dans le widget, ouvrez le menu **Debug** (icône coccinelle du pied de page) et cochez
+2. Dans le widget, ouvrez **Réglages → Développement** (icône d'engrenage du pied de page) et cochez
    **Mode Démo (serveur local)**.
-3. Choisissez la plateforme interrogée dans **Debug → Réseau simulé** : `TGV INOUI` ou `Eurostar`.
+3. Choisissez la plateforme interrogée dans **Réglages → Développement → Réseau simulé** : `TGV INOUI` ou `Eurostar`.
    Le menu liste tous les réseaux, mais seuls ces deux-là sont rejoués par le serveur.
-4. Ouvrez le panneau de contrôle avec **Debug → Ouvrir le panneau démo**, ou directement à
+4. Ouvrez le panneau de contrôle avec **Réglages → Développement → Ouvrir le panneau démo**, ou directement à
    l'adresse `http://127.0.0.1:8787`.
 
 Si le serveur n'est pas lancé, le panneau du widget affiche « Serveur démo indisponible ».
@@ -57,7 +57,7 @@ retard, la détection de l'arrêt en gare et les notifications :
 
 ## Réglages associés
 
-Le mode démo repose sur trois préférences du domaine `fr.sncf.wifi-widget` :
+Le mode démo repose sur trois préférences du domaine `fr.antvgr.tripbar` :
 
 | Clé | Type | Rôle |
 |---|---|---|

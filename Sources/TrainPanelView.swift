@@ -15,7 +15,24 @@ extension Color {
 
 extension TrainProviderDescriptor {
     /// Couleur d'accent du panneau. Portée par le descripteur : aucune vue ne connaît le réseau.
-    var accent: Color { Color(hex: accentHex) }
+    /// Les teintes de marque sont sombres (carmillon, bleu nuit) et s'éteignent sur fond sombre :
+    /// en mode sombre on garde la teinte mais on l'éclaircit.
+    var accent: Color {
+        let base = NSColor(srgbRed: CGFloat((accentHex >> 16) & 0xFF) / 255,
+                           green: CGFloat((accentHex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(accentHex & 0xFF) / 255,
+                           alpha: 1)
+        return Color(NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? TrainProviderDescriptor.lightened(base) : base
+        })
+    }
+
+    static func lightened(_ color: NSColor) -> NSColor {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        return NSColor(hue: hue, saturation: min(saturation, 0.5), brightness: max(brightness, 0.92), alpha: alpha)
+    }
 
     /// Logo de marque déposé dans `Resources/Logos/` : `logo-<id>.png` (+ `@2x`), et
     /// `logo-<id>-dark.png` pour une variante sombre facultative. Les logos étant des marques
@@ -60,16 +77,28 @@ struct TrainPanelView: View {
 
 // MARK: - États simples
 
+/// La barre de trajet de l'icône, sans position : aucun trajet en cours.
+private struct IdleRouteMark: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle().fill(Color.secondary).frame(width: 12, height: 12)
+            Capsule().fill(Color.secondary.opacity(0.35)).frame(width: 46, height: 4)
+            Circle().strokeBorder(Color.secondary, lineWidth: 2.5).frame(width: 12, height: 12)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct LoadingView: View {
     var body: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text("Chargement…")
-                .font(.callout)
+        VStack(spacing: 12) {
+            IdleRouteMark()
+            Text("Recherche du réseau embarqué…")
+                .font(.system(size: 12))
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
+        .padding(.vertical, 34)
     }
 }
 
@@ -77,62 +106,101 @@ private struct NotConnectedView: View {
     @EnvironmentObject var store: TrainStore
     let demoMode: Bool
 
+    private let columns = [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: demoMode ? "network.slash" : "wifi.slash")
-                .font(.system(size: 34, weight: .light))
-                .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                IdleRouteMark()
+                Text(demoMode ? "Serveur démo indisponible" : "Aucun trajet en cours")
+                    .font(.system(size: 18, weight: .semibold))
+                Text(demoMode
+                     ? "Démarrez-le avec ./start_demo_server.sh"
+                     : "Connectez-vous au WiFi à bord : le trajet s'affiche tout seul.")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if demoMode {
-                Text("Serveur démo indisponible")
-                    .font(.headline)
-                Text("Démarre-le avec ./start_demo_server.sh")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Button("Ouvrir le panneau démo") { store.onOpenDemoPanel() }
+                PanelButton(title: "Ouvrir le panneau démo") { store.onOpenDemoPanel() }
             } else {
-                Text("Non connecté au WiFi d'un train")
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                Text("\(TrainProviders.knownNetworkNames.joined(separator: ", ")) — ou API du train indisponible")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Réseaux pris en charge")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 7) {
+                        ForEach(TrainProviders.all, id: \.descriptor.id) { source in
+                            HStack(spacing: 6) {
+                                Image(systemName: source.descriptor.symbolName)
+                                    .foregroundColor(source.descriptor.accent)
+                                    .frame(width: 16)
+                                Text(source.descriptor.displayName)
+                                    .lineLimit(1)
+                            }
+                            .font(.system(size: 12, weight: .medium))
+                        }
+                    }
+                }
+                PanelButton(title: "Réessayer") { store.onRefresh() }
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+    }
+}
+
+private struct PanelButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Color.secondary.opacity(0.14)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }
 
 // MARK: - Contenu train connecté
 
 private struct ConnectedView: View {
+    @EnvironmentObject var store: TrainStore
     let state: TrainViewState
+
+    @AppStorage("panelShowsStops") private var showsStops = false
+
+    private var tint: Color { state.provider.accent }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HeaderView(state: state)
+                HeroView(state: state)
 
-                if !state.stops.isEmpty {
-                    Divider()
-                    TimelineView(stops: state.stops, tint: state.provider.accent)
+                if state.stops.count > 1 {
+                    RouteBarView(stops: state.stops, progress: state.globalProgress, tint: tint)
                 }
+
+                ChipsView(state: state)
 
                 if !state.metrics.isEmpty {
                     Divider()
-                    MetricsView(rows: state.metrics, tint: state.provider.accent)
+                    MetricsView(rows: state.metrics, tint: tint)
                 }
 
-                if state.wifiQuality != nil || state.dataRatio != nil {
+                // À deux arrêts (un vol), la barre de trajet dit déjà tout.
+                if state.stops.count > 2 {
                     Divider()
-                    if let quality = state.wifiQuality {
-                        WifiView(quality: quality, devices: state.wifiDevices, tint: state.provider.accent)
-                    }
-                    if let ratio = state.dataRatio {
-                        DataView(state: state, ratio: ratio)
+                    stopsDisclosure
+                    if showsStops {
+                        TimelineView(stops: state.stops, tint: tint)
                     }
                 }
 
@@ -141,7 +209,25 @@ private struct ConnectedView: View {
             }
             .padding(16)
         }
-        .frame(maxHeight: 460)
+        .frame(maxHeight: 560)
+    }
+
+    private var stopsDisclosure: some View {
+        Button {
+            showsStops.toggle()
+            // Le popover ne suit pas seul la nouvelle hauteur du contenu.
+            store.onLayoutChanged()
+        } label: {
+            HStack {
+                Text("\(state.stops.count) arrêts · \(showsStops ? "masquer" : "voir") la desserte")
+                Spacer()
+                Image(systemName: showsStops ? "chevron.up" : "chevron.down")
+            }
+            .font(.system(size: 12))
+            .foregroundColor(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }
 
@@ -152,8 +238,8 @@ private struct HeaderView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Hauteur de rendu du logo, calée sur celle de l'icône `tram.fill` qu'il remplace.
-    private let logoHeight: CGFloat = 20
+    /// Hauteur de rendu du logo, calée sur celle de l'icône qu'il remplace.
+    private let logoHeight: CGFloat = 18
 
     private var logo: NSImage? {
         state.provider.logo(dark: colorScheme == .dark)
@@ -165,65 +251,248 @@ private struct HeaderView: View {
         let number = state.trainNumber.flatMap { $0.isEmpty ? nil : $0 }
         guard logo == nil else { return number.map { "n° \($0)" } }
         let name = state.provider.displayName
-        return number.map { "\(name) n° \($0)" } ?? name
+        return number.map { "\(name) \($0)" } ?? name
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                if let logo = logo {
-                    Image(nsImage: logo)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(height: logoHeight)
-                        // Le nom disparaît du texte : on le conserve pour VoiceOver.
-                        .accessibilityLabel(state.provider.displayName)
-                } else {
-                    Image(systemName: state.provider.symbolName)
-                        .font(.system(size: 18))
+        HStack(alignment: .center, spacing: 7) {
+            if let logo = logo {
+                Image(nsImage: logo)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(height: logoHeight)
+                    // Le nom disparaît du texte : on le conserve pour VoiceOver.
+                    .accessibilityLabel(state.provider.displayName)
+            } else {
+                Image(systemName: state.provider.symbolName)
+                    .font(.system(size: 14))
+                    .foregroundColor(state.provider.accent)
+            }
+            if let title = title {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if state.delayMin > 0 {
+                Chip(symbol: "clock", text: "+\(state.delayMin) min", foreground: .orange,
+                     background: Color.orange.opacity(0.16))
+            }
+        }
+    }
+}
+
+// MARK: - Bloc principal : compte à rebours
+
+/// Ce qu'on regarde en premier : le temps restant avant le prochain arrêt. Sans desserte
+/// (Eurostar, Vy), la vitesse prend sa place.
+private struct HeroView: View {
+    let state: TrainViewState
+
+    private var nextStop: StopRow? {
+        state.stops.first { $0.status == .current } ?? state.stops.first { $0.status == .upcoming }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let stop = nextStop {
+                Text(stop.id == state.stops.last?.id ? "Arrivée à" : "Prochain arrêt")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                Text(stop.label)
+                    .font(.system(size: 18, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(HeroView.countdown(to: stop.arrivalDate) ?? stop.realTime)
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
                         .foregroundColor(state.provider.accent)
+                    arrivalDetail(stop)
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    if let title = title {
-                        Text(title)
-                            .font(.system(size: 14, weight: .semibold))
-                    }
-                    if let subtitle = state.headerSubtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.system(size: 12))
+            } else {
+                if let subtitle = state.headerSubtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(state.speedKmh > 0 ? "\(state.speedKmh)" : "À l'arrêt")
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .foregroundColor(state.provider.accent)
+                    if state.speedKmh > 0 {
+                        Text("km/h")
+                            .font(.system(size: 13))
                             .foregroundColor(.secondary)
                     }
                 }
-                Spacer(minLength: 8)
-                if state.speedKmh > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "speedometer")
-                            .foregroundColor(state.provider.accent)
-                        Text("\(state.speedKmh) km/h")
-                            .foregroundColor(.primary)
-                    }
-                    .font(.system(size: 12, weight: .semibold))
-                    .fixedSize()
-                }
             }
 
-            if state.delayMin > 0 {
-                HStack(spacing: 5) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
-                    Text(delayText)
-                        .foregroundColor(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.system(size: 11, weight: .medium))
+            if state.delayMin > 0, !state.delayCause.isEmpty {
+                Text(state.delayCause)
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
             }
         }
     }
 
-    private var delayText: String {
-        state.delayCause.isEmpty
-            ? "Retard +\(state.delayMin) min"
-            : "Retard +\(state.delayMin) min · \(state.delayCause)"
+    @ViewBuilder
+    private func arrivalDetail(_ stop: StopRow) -> some View {
+        // Sans compte à rebours, l'heure est déjà le gros chiffre : ne pas la répéter.
+        let showsTime = HeroView.countdown(to: stop.arrivalDate) != nil && !stop.realTime.isEmpty
+        HStack(spacing: 4) {
+            if showsTime {
+                Text("arrivée \(stop.realTime)")
+                if stop.delayMin > 0, !stop.theoricTime.isEmpty, stop.theoricTime != stop.realTime {
+                    Text(stop.theoricTime).strikethrough()
+                }
+            }
+            if let platform = stop.platform, !platform.isEmpty {
+                Text(showsTime ? "· voie \(platform)" : "voie \(platform)")
+                    .foregroundColor(stop.platformChanged ? .orange : .secondary)
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundColor(.secondary)
+        .lineLimit(1)
+    }
+
+    /// « 42 min », « 1 h 05 », « À quai » ; `nil` quand la source ne date pas l'arrivée.
+    static func countdown(to date: Date?, now: Date = Date()) -> String? {
+        guard let date else { return nil }
+        let minutes = Int((date.timeIntervalSince(now) / 60).rounded(.up))
+        if minutes <= 0 { return "À quai" }
+        if minutes < 60 { return "\(minutes) min" }
+        return String(format: "%d h %02d", minutes / 60, minutes % 60)
+    }
+}
+
+// MARK: - Barre de trajet
+
+/// Le motif de l'icône de l'app : départ plein, position, arrivée en anneau.
+private struct RouteBarView: View {
+    let stops: [StopRow]
+    let progress: Double
+    let tint: Color
+
+    private let dot: CGFloat = 10
+    private let marker: CGFloat = 14
+
+    var body: some View {
+        VStack(spacing: 5) {
+            GeometryReader { proxy in
+                let span = max(0, proxy.size.width - dot)
+                let x = span * CGFloat(min(max(progress, 0), 1))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.25))
+                        .frame(height: 4).padding(.horizontal, dot / 2)
+                    Capsule().fill(tint)
+                        .frame(width: x, height: 4).padding(.leading, dot / 2)
+                    Circle().fill(tint).frame(width: dot, height: dot)
+                    Circle().strokeBorder(Color.secondary, lineWidth: 2)
+                        .background(Circle().fill(Color(NSColor.windowBackgroundColor)))
+                        .frame(width: dot, height: dot)
+                        .offset(x: span)
+                    Circle().strokeBorder(tint, lineWidth: 4)
+                        .background(Circle().fill(Color.white))
+                        .frame(width: marker, height: marker)
+                        .offset(x: x - (marker - dot) / 2)
+                }
+                .frame(height: marker)
+            }
+            .frame(height: marker)
+
+            HStack {
+                endpoint(stops.first)
+                Spacer(minLength: 8)
+                endpoint(stops.last)
+            }
+            .font(.system(size: 11))
+            .foregroundColor(.secondary)
+        }
+    }
+
+    /// L'heure reste toujours lisible : c'est le nom de la gare qui est tronqué.
+    private func endpoint(_ stop: StopRow?) -> some View {
+        HStack(spacing: 4) {
+            Text(stop?.label ?? "")
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if let time = stop?.realTime, !time.isEmpty {
+                Text(time).fixedSize()
+            }
+        }
+    }
+}
+
+// MARK: - Pastilles
+
+private struct Chip: View {
+    let symbol: String
+    let text: String
+    var foreground: Color = .primary
+    var background: Color = Color.secondary.opacity(0.14)
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+            Text(text)
+        }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundColor(foreground)
+        // Trois pastilles doivent tenir sur la largeur fixe du panneau : le texte rétrécit
+        // plutôt que de pousser le contenu hors du popover.
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(background))
+    }
+}
+
+/// Vitesse, WiFi et données : ce qui tient en une ligne, sous la barre de trajet.
+private struct ChipsView: View {
+    let state: TrainViewState
+
+    private var dataText: String? {
+        guard let consumed = state.dataConsumedMB, let total = state.dataTotalMB else { return nil }
+        return "\(DataVolume.compactLabel(consumed)) / \(DataVolume.compactLabel(total))"
+    }
+
+    /// Ce qui ne tient pas dans une pastille : appareils connectés, remise à zéro du quota.
+    private var footnote: String? {
+        var parts: [String] = []
+        if let devices = state.wifiDevices { parts.append("\(devices) appareils sur le WiFi") }
+        if let reset = state.dataResetTime, dataText != nil { parts.append("quota remis à zéro à \(reset)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        let showsSpeed = !state.stops.isEmpty && state.speedKmh > 0
+        if showsSpeed || state.wifiQuality != nil || dataText != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    if showsSpeed {
+                        Chip(symbol: "speedometer", text: "\(state.speedKmh) km/h")
+                    }
+                    if let quality = state.wifiQuality {
+                        Chip(symbol: quality >= 3 ? "wifi" : "wifi.exclamationmark",
+                             text: "\(quality)/5",
+                             foreground: quality < 3 ? .orange : .primary)
+                    }
+                    if let text = dataText {
+                        Chip(symbol: "arrow.up.arrow.down", text: text,
+                             foreground: (state.dataRatio ?? 0) > 0.85 ? .red : .primary)
+                    }
+                }
+                if let note = footnote {
+                    Text(note)
+                        .font(.system(size: 10))
+                        .foregroundColor(Color.secondary.opacity(0.8))
+                }
+            }
+        }
     }
 }
 
@@ -388,27 +657,7 @@ private struct StopRowView: View {
     }
 }
 
-// MARK: - Qualité WiFi
-
-private struct WifiView: View {
-    let quality: Int
-    let devices: Int?
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 16) {
-            MetricPill(symbol: quality >= 3 ? "wifi" : "wifi.exclamationmark",
-                       text: wifiText,
-                       tint: quality < 3 ? .orange : tint)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private var wifiText: String {
-        guard let devices else { return "WiFi \(quality)/5" }
-        return "WiFi \(quality)/5 · \(devices) pers."
-    }
-}
+// MARK: - Métrique
 
 private struct MetricPill: View {
     let symbol: String
@@ -421,39 +670,6 @@ private struct MetricPill: View {
             Text(text).foregroundColor(.primary)
         }
         .font(.system(size: 12, weight: .medium))
-    }
-}
-
-// MARK: - Consommation data
-
-private struct DataView: View {
-    let state: TrainViewState
-    let ratio: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("Données", systemImage: "arrow.up.arrow.down.circle")
-                    .font(.system(size: 12, weight: .medium))
-                Spacer()
-                Text("\(Int((ratio * 100).rounded())) %")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-            }
-            ProgressView(value: min(max(ratio, 0), 1))
-                .accentColor(ratio > 0.85 ? .red : state.provider.accent)
-            if let consumed = state.dataConsumedMB, let total = state.dataTotalMB {
-                Text(usageLine(consumed: consumed, total: total, reset: state.dataResetTime))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private func usageLine(consumed: Double, total: Double, reset: String?) -> String {
-        var text = "\(DataVolume.label(consumed)) / \(DataVolume.label(total)) utilisés"
-        if let reset { text += " · reset \(reset)" }
-        return text
     }
 }
 
@@ -522,12 +738,10 @@ private struct OnboardMenuView: View {
             .help("Retour")
 
             Text("Bar-restaurant")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
             Spacer(minLength: 4)
             if case let .loaded(menu) = store.menu {
-                Text("\(menu.availableCount)/\(menu.itemCount)")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                Chip(symbol: "checkmark", text: "\(menu.availableCount) sur \(menu.itemCount)")
             }
         }
         .padding(.horizontal, 12)
@@ -541,51 +755,51 @@ private struct OnboardMenuView: View {
             VStack(spacing: 10) {
                 ProgressView()
                 Text("Chargement de la carte…")
-                    .font(.callout)
+                    .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 28)
+            .padding(.vertical, 34)
 
         case .unavailable:
-            VStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "fork.knife")
-                    .font(.system(size: 28, weight: .light))
+                    .font(.system(size: 20))
                     .foregroundColor(.secondary)
                 Text("Carte indisponible")
-                    .font(.headline)
-                Text("Le service de commande à bord n'est pas actif.")
-                    .font(.caption)
+                    .font(.system(size: 18, weight: .semibold))
+                Text("Le service de commande à bord n'est pas actif sur ce train.")
+                    .font(.system(size: 12))
                     .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
 
         case .loaded(let menu):
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Libellés en allemand : c'est la seule langue que l'API expose.
                     ForEach(menu.categories) { category in
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(alignment: .firstTextBaseline) {
                                 Text(category.name)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundColor(tint)
+                                    .font(.system(size: 15, weight: .semibold))
                                 Spacer()
-                                Text("\(category.availableCount)/\(category.items.count)")
-                                    .font(.system(size: 10))
+                                Text("\(category.availableCount) sur \(category.items.count)")
+                                    .font(.system(size: 11))
                                     .foregroundColor(.secondary)
                             }
-                            ForEach(category.items) { item in
+                            .padding(.bottom, 6)
+                            ForEach(Array(category.items.enumerated()), id: \.element.id) { index, item in
+                                if index > 0 { Divider() }
                                 itemRow(item)
+                                    .padding(.vertical, 6)
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(16)
             }
             .frame(maxHeight: 420)
         }
@@ -608,14 +822,17 @@ private struct OnboardMenuView: View {
             if item.available {
                 if let price = item.price {
                     Text(price)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundColor(tint)
                         .fixedSize()
                 }
             } else {
-                Text("épuisé")
+                Text("Épuisé")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.orange)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color.secondary.opacity(0.14)))
                     .fixedSize()
             }
         }
@@ -645,7 +862,6 @@ private struct FooterView: View {
             }
 
             settingsMenu
-            debugMenu
 
             Spacer()
 
@@ -737,19 +953,21 @@ private struct FooterView: View {
                 } label: {
                     checkLabel("Notifier un changement de voie", on: notifyPlatform)
                 }
-            } else {
-                Text("Aucun réglage pour ce réseau")
             }
+
+            Divider()
+            debugMenu
         } label: {
-            Image(systemName: "gearshape.fill")
+            Image(systemName: "gearshape")
         }
         .menuStyle(BorderlessButtonMenuStyle())
         .fixedSize()
         .help("Réglages")
     }
 
+    /// Sous-menu des réglages : un pictogramme de débogage n'a pas sa place dans le pied de page.
     private var debugMenu: some View {
-        Menu {
+        Menu("Développement") {
             Button {
                 store.onToggleDemo()
             } label: {
@@ -773,12 +991,7 @@ private struct FooterView: View {
             } label: {
                 Label("Copier le JSON", systemImage: "doc.on.doc")
             }
-        } label: {
-            Image(systemName: "ladybug.fill")
         }
-        .menuStyle(BorderlessButtonMenuStyle())
-        .fixedSize()
-        .help("Debug")
     }
 
     @ViewBuilder
@@ -793,7 +1006,8 @@ private struct FooterView: View {
     private func footerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
+                .foregroundColor(.secondary)
                 .frame(width: 26, height: 24)
                 .contentShape(Rectangle())
         }
