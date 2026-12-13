@@ -108,6 +108,20 @@ Particularités :
 - Le portail ne fournit **ni desserte, ni horaires, ni retard**. La pastille affiche la vitesse
   (`Eurostar · 278 km/h`), sans jauge, et les réglages de notification sont masqués.
 
+## WiFi Vy
+
+Trains Vy (ex-NSB), dont la ligne de Bergen : le WiFi repose sur la plateforme Icomera, la même
+qu'Eurostar. Le widget réutilise donc le client Eurostar (`https://www.ombord.info/api/jsonp/...`)
+avec son propre descripteur.
+
+- SSID reconnus : `Vy-WiFi`, `NSB_INTERAKTIV` (comparaison insensible à la casse).
+- Affichage : vitesse, position, altitude, cap, liens montants et opérateurs mobiles (Telenor,
+  Telia, Ice). Pas de desserte ni de retard : l'API Icomera n'en expose pas.
+- Détection par SSID uniquement : Eurostar et Vy partagent le même portail, une sonde ne
+  distinguerait pas les deux.
+- Support non validé à bord : le SSID et le portail sont déduits de la documentation publique de
+  Vy et d'Icomera, pas d'une mesure dans un train.
+
 ## WIFIonICE
 
 Trains ICE de la Deutsche Bahn. Base : `https://iceportal.de`.

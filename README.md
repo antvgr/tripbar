@@ -75,6 +75,7 @@ d'arrivée et de changement de voie, réglables depuis l'icône d'engrenage du p
 | Réseau | Trains ou avions | Ce qui est affiché |
 |---|---|---|
 | **WiFi SNCF** | TGV INOUI, Intercités | Desserte, retard et sa cause, ETA, vitesse, qualité WiFi, données consommées |
+| **WiFi Vy** | Trains Vy (Norvège), ligne de Bergen notamment | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles. Pas de desserte. Support non validé à bord |
 | **WiFi Eurostar** | Eurostar transmanche et continental (ex-Thalys) | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles, données. Pas de desserte : l'API ne la fournit pas |
 | **WIFIonICE** | ICE (Deutsche Bahn) | Desserte, retard, ETA, voie de chaque arrêt, vitesse, connectivité et sa prévision, carte du bar-restaurant |
 | **WiFi TGV Lyria** | TGV Lyria (Paris ↔ Suisse) | Desserte, ETA, vitesse, altitude, qualité WiFi. Horaires théoriques : l'API ne publie pas de retard |

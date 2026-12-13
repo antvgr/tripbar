@@ -234,7 +234,7 @@ final class EurostarAPIClient {
         APIBody.fetch(url: url, timeout: timeout, completion: completion)
     }
 
-    /// Réseaux traversés (FR, BE, NL, DE, UK). Un PLMN absent est affiché « MCC-MNC ».
+    /// Réseaux traversés (FR, BE, NL, DE, UK, NO). Un PLMN absent est affiché « MCC-MNC ».
     private static let operatorNames: [String: String] = [
         // France (208)
         "20801": "Orange", "20802": "Orange",
@@ -244,6 +244,7 @@ final class EurostarAPIClient {
         // Belgique (206)
         "20601": "Proximus", "20605": "Telenet", "20610": "Orange BE", "20620": "BASE",
         // Pays-Bas (204)
+        "24201": "Telenor", "24212": "Telenor", "24202": "Telia", "24205": "Telia", "24214": "Ice",
         "20404": "Vodafone NL", "20408": "KPN", "20412": "KPN",
         "20416": "Odido", "20420": "Odido",
         // Allemagne (262)
