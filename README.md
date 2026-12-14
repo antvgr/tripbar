@@ -49,14 +49,19 @@ puisque c'est elle qui décide de ce qui peut s'afficher.
 | **Portail SNCF**<br /><sub>`wifi.sncf`</sub> | TGV INOUI, Intercités | Desserte, retard et sa cause, temps restant, vitesse, qualité du WiFi, données consommées |
 | **Icomera**<br /><sub>`ombord.info`</sub> | Eurostar (transmanche et continental), Vy | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles, données. Pas de desserte |
 | **ICE Portal**<br /><sub>`iceportal.de`</sub> | ICE (Deutsche Bahn) | Desserte avec voie par arrêt, retard, connectivité et sa prévision, distance restante, carte du bar-restaurant |
-| **Moment / 21Net**<br /><sub>`wifi.tgv-lyria.com`</sub> | TGV Lyria | Desserte, temps restant, vitesse, altitude, qualité du WiFi. Horaires théoriques |
-| **Nomad Digital**<br /><sub>`wifi.sncf`</sub> | TER REMI Express | Données consommées ; desserte théorique à partir du numéro de train saisi |
+| **Moment / 21Net**<br /><sub>`wifi.tgv-lyria.com`</sub> | TGV Lyria | Desserte, temps restant, vitesse, altitude, qualité du WiFi ; retard et voie en ligne |
+| **Nomad Digital**<br /><sub>`wifi.sncf`</sub> | TER REMI Express | Données consommées ; desserte en ligne à partir du numéro de train et d'une gare saisis |
 | **Starlink**<br /><sub>`wifi.airfrance.com`</sub> | Air France | Vol, départ et arrivée, retard, progression, vitesse, position, altitude, cap |
 
 > Le support Vy et celui de certaines rames Eurostar ne sont pas encore validés à bord : voir les
 > [limites connues](docs/reseaux.md#limites-connues). Sur le WiFi Nomad, saisissez le numéro du
-> train dans **Réglages → Numéro de train…** ; la desserte est récupérée sur
-> [tchoo.net](https://tchoo.net), un service tiers auquel ce numéro est envoyé.
+> train et une gare de son trajet dans **Réglages → Numéro de train…**.
+
+Quand le portail embarqué ne publie pas la desserte ou le retard (TGV Lyria, WiFi Nomad), TripBar
+les demande à [Transitous](https://transitous.org), un service associatif et libre, toutes les
+2 à 5 minutes au plus pour ménager le forfait du train. Le réglage **Horaires en ligne
+(Transitous)** le désactive ; les données viennent des [sources listées par
+Transitous](https://transitous.org/sources/).
 
 Si le nom du réseau WiFi est inconnu ou illisible, TripBar sonde les portails pris en charge pour
 savoir si vous êtes à bord. Le détail de la détection, les endpoints et les unités de chaque

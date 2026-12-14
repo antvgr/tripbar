@@ -12,6 +12,8 @@ struct LyriaSnapshot {
         let realArrival: Date?
         let scheduledDeparture: Date?
         let realDeparture: Date?
+        var track: String?
+        var scheduledTrack: String?
 
         /// L'origine n'a pas d'arrivée et le terminus pas de départ : on retombe sur l'autre
         /// horaire, sinon ces deux lignes de la timeline s'affichent sans heure.
@@ -32,6 +34,8 @@ struct LyriaSnapshot {
     /// Numéro commercial du train, ex. « 9211 ».
     var trainNumber: String?
     var stops: [Stop] = []
+    /// Vrai quand les horaires réels viennent de Transitous et non du portail.
+    var hasOnlineDelays = false
 
     // travel/position + train/gps/position
     var latitude: Double?

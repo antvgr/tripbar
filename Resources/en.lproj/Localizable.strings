@@ -78,9 +78,6 @@
 "Desserte et horaires non fournis par le WiFi %@." = "Stops and timetable not provided by %@ WiFi.";
 "%1$d satellite · desserte et horaires non fournis par le WiFi %2$@." = "%1$d satellite · stops and timetable not provided by %2$@ WiFi.";
 "%1$d satellites · desserte et horaires non fournis par le WiFi %2$@." = "%1$d satellites · stops and timetable not provided by %2$@ WiFi.";
-"Saisis le numéro de train (réglages) pour afficher la desserte." = "Enter the train number (settings) to show the stops.";
-"Desserte du train %@ introuvable." = "No stops found for train %@.";
-"Horaires théoriques (tchoo.net) : position estimée, sans retard en direct." = "Scheduled times (tchoo.net): estimated position, no live delays.";
 
 /* Connectivité ICE : état courant, puis prévision */
 "Internet fort" = "Strong internet";
@@ -149,6 +146,17 @@
 "Arrivée imminente" = "Arriving soon";
 "Vous arrivez à %1$@ dans environ %2$d min." = "You will arrive at %1$@ in about %2$d min.";
 "Numéro de train" = "Train number";
-"Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro (ex. 860519) pour la charger ; laisse vide pour l'effacer." = "This train's WiFi doesn't provide its stops. Enter the number (e.g. 860519) to load them; leave empty to clear it.";
 "Valider" = "OK";
 "Annuler" = "Cancel";
+
+/* Horaires en ligne (Transitous) */
+"Retard en direct : Transitous" = "Live delays: Transitous";
+"Horaires et retard en direct : Transitous" = "Live times and delays: Transitous";
+"Horaires théoriques (Transitous) : pas de retard en direct pour ce train." = "Scheduled times (Transitous): no live delays for this train.";
+"Desserte en ligne désactivée dans les réglages." = "Online timetable is turned off in settings.";
+"Saisis le numéro de train et une gare du trajet (réglages) pour afficher la desserte." = "Enter the train number and a station on its route (settings) to show the stops.";
+"Train %1$@ introuvable à %2$@." = "Train %1$@ not found at %2$@.";
+"Horaires en ligne (Transitous)" = "Online timetable (Transitous)";
+"Sources des horaires…" = "Timetable sources…";
+"Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro du train (ex. 860519) et une gare de son trajet ; laisse le numéro vide pour tout effacer." = "This train's WiFi does not list its stops. Enter the train number (e.g. 860519) and a station on its route; leave the number empty to clear both.";
+"Gare du trajet (ex. Orléans)" = "Station on the route (e.g. Orléans)";

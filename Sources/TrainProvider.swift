@@ -15,6 +15,8 @@ struct TrainProviderFeatures: OptionSet {
     static let onboardMenu   = TrainProviderFeatures(rawValue: 1 << 6)
     /// Le portail n'annonce pas le numéro de train : l'utilisateur le saisit dans les réglages.
     static let manualTrainNumber = TrainProviderFeatures(rawValue: 1 << 7)
+    /// Desserte ou retard complétés en ligne par Transitous : ouvre le réglage correspondant.
+    static let onlineTimetable = TrainProviderFeatures(rawValue: 1 << 8)
 }
 
 /// Fiche d'identité d'un réseau : tout ce qui ne demande aucun appel réseau.
