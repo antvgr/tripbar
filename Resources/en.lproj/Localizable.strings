@@ -160,3 +160,4 @@
 "Sources des horaires…" = "Timetable sources…";
 "Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro du train (ex. 860519) et une gare de son trajet ; laisse le numéro vide pour tout effacer." = "This train's WiFi does not list its stops. Enter the train number (e.g. 860519) and a station on its route; leave the number empty to clear both.";
 "Gare du trajet (ex. Orléans)" = "Station on the route (e.g. Orléans)";
+"Train reconnu à sa position · horaires : Transitous" = "Train matched by position · times: Transitous";

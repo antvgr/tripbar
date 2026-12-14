@@ -21,7 +21,7 @@ barre de menus ont été prises à bord.
 | Réseau | Portail | SSID reconnus | Desserte et ETA | Retard | Voie | Vitesse | Position affichée | Données | Signal | Carte du bar |
 |---|---|---|---|---|---|---|---|---|---|---|
 | WiFi SNCF | `wifi.sncf` | `_SNCF_WIFI_INOUI`, `OUIFI`, `SNCF_WIFI_INTERCITES`, `WIFI_SNCF` | Oui | Oui, avec cause | Non | Oui | Non | Oui | Qualité WiFi 0 à 5 | Non |
-| WiFi Eurostar | `www.ombord.info` (Icomera) | `EurostarWiFi`, `Eurostar WiFi`, `Eurostar`, `EurostarTrainsWifi`, `_EUROSTAR_WIFI`, `THALYSNET`, `_THALYSNET` | Non | Non | Non | Oui | Oui | Oui | Liens montants | Non |
+| WiFi Eurostar | `www.ombord.info` (Icomera) | `EurostarWiFi`, `Eurostar WiFi`, `Eurostar`, `EurostarTrainsWifi`, `_EUROSTAR_WIFI`, `THALYSNET`, `_THALYSNET` | Via Transitous | Via Transitous | Non | Oui | Oui | Oui | Liens montants | Non |
 | WIFIonICE | `iceportal.de` | `WIFIonICE` | Oui | Oui, sans cause | Oui | Oui | Non | Non | État et prévision | Oui |
 | WiFi TGV Lyria | `wifi.tgv-lyria.com` (Moment/21Net) | `_WIFI_LYRIA` | Oui | Via Transitous | Via Transitous | Oui | Non | Non | Qualité WiFi 0 à 5 | Non |
 | WiFi Nomad | `wifi.sncf` (Nomad Digital) et Transitous | `WIFI_REMI` | Oui, théorique | Non | Non | Non | Non | Oui | Non | Non |
@@ -105,8 +105,10 @@ Particularités :
 - Les identifiants PLMN sont traduits en noms d'opérateurs pour la France, la Belgique, les
   Pays-Bas, l'Allemagne et le Royaume-Uni (`Orange BE ×2 · Proximus ×2 · BASE`). Un PLMN absent de
   la table est affiché sous la forme `MCC-MNC`.
-- Le portail ne fournit **ni desserte, ni horaires, ni retard**. La pastille affiche la vitesse
-  (`Eurostar · 278 km/h`), sans jauge, et les réglages de notification sont masqués.
+- Le portail ne fournit **ni desserte, ni horaires, ni retard**. Sur Eurostar, ils viennent de
+  [Transitous](#horaires-en-ligne-transitous) une fois le train reconnu à sa position. Sinon, et
+  sur Vy, la pastille affiche la vitesse (`Eurostar · 278 km/h`), sans jauge, et les réglages de
+  notification sont masqués.
 
 ## WiFi Vy
 
@@ -277,7 +279,8 @@ Particularités :
 
 [Transitous](https://transitous.org) est un service associatif de données de transport, bâti sur
 le moteur MOTIS. TripBar s'en sert quand le portail embarqué ne publie pas la desserte ou le
-retard : aujourd'hui TGV Lyria (retard et voie) et WiFi Nomad (desserte).
+retard : aujourd'hui Eurostar (desserte et retard), TGV Lyria (retard et voie) et WiFi Nomad
+(desserte).
 
 | Appel | Rôle | Poids transféré |
 |---|---|---|
@@ -287,6 +290,15 @@ retard : aujourd'hui TGV Lyria (retard et voie) et WiFi Nomad (desserte).
 
 - **L'API ne cherche pas un train par son numéro.** Il faut une gare : le terminus donné par le
   portail (Lyria) ou une gare saisie (Nomad).
+- **Eurostar : le train est reconnu à sa position**, le portail ne donnant ni numéro ni gare.
+  Tous les Eurostar passent par Paris-Nord ou Bruxelles-Midi : les trains de la compagnie à ces
+  deux gares (environ 8 Ko chacune) sont triés selon qu'ils peuvent se trouver là à cette heure,
+  puis la desserte des quatre meilleurs est comparée à la position, à la vitesse et au cap. Le
+  train n'est cherché qu'**en mouvement** (plus de 50 km/h) : à quai, plusieurs rames occupent le
+  même endroit. Il est abandonné si la position s'écarte de plus de 40 km de son trajet, et une
+  recherche infructueuse n'est retentée qu'après dix minutes.
+- Deux rames couplées circulent sous deux numéros aux mêmes horaires : le numéro affiché peut
+  être celui de l'autre rame, la desserte restant la bonne jusqu'à la gare de séparation.
 - **Cadence** : le train est identifié une fois, puis relu toutes les 5 minutes, toutes les
   2 minutes dans les 10 minutes qui précèdent un arrêt, et toutes les 30 minutes s'il n'a pas de
   temps réel. Entre deux lectures, compte à rebours et jauge avancent par calcul local. Le
@@ -315,8 +327,10 @@ retard : aujourd'hui TGV Lyria (retard et voie) et WiFi Nomad (desserte).
 - Les endpoints ont été relevés sur une rame continentale. La flotte transmanche est censée
   utiliser la même plateforme ; **Réglages → Développement → Copier le JSON** permet de vérifier les réponses.
 - Une API de trajet existe (`onboard.eurostar.com/services/pis/v1/journey`, `/route`, `/stations`,
-  `/vehicle`) mais répond `{"error":"journey not found"}` sur les rames testées. Tant qu'elle
-  n'est pas alimentée, desserte, retard, ETA et notifications restent indisponibles.
+  `/vehicle`) mais répond `{"error":"journey not found"}` sur les rames testées. Desserte, retard,
+  ETA et notifications viennent donc de [Transitous](#horaires-en-ligne-transitous), qui retrouve
+  le train par sa position ; ils n'apparaissent qu'une fois le train lancé. La reconnaissance a
+  été vérifiée en simulant la position de trains réels, pas à bord.
 
 **WiFi SNCF**
 

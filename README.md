@@ -47,7 +47,7 @@ puisque c'est elle qui décide de ce qui peut s'afficher.
 | Plateforme | Réseaux | Ce qui s'affiche |
 |---|---|---|
 | **Portail SNCF**<br /><sub>`wifi.sncf`</sub> | TGV INOUI, Intercités | Desserte, retard et sa cause, temps restant, vitesse, qualité du WiFi, données consommées |
-| **Icomera**<br /><sub>`ombord.info`</sub> | Eurostar (transmanche et continental), Vy | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles, données. Pas de desserte |
+| **Icomera**<br /><sub>`ombord.info`</sub> | Eurostar (transmanche et continental), Vy | Vitesse, position, altitude, cap, liens montants, opérateurs mobiles, données. Desserte et retard en ligne sur Eurostar |
 | **ICE Portal**<br /><sub>`iceportal.de`</sub> | ICE (Deutsche Bahn) | Desserte avec voie par arrêt, retard, connectivité et sa prévision, distance restante, carte du bar-restaurant |
 | **Moment / 21Net**<br /><sub>`wifi.tgv-lyria.com`</sub> | TGV Lyria | Desserte, temps restant, vitesse, altitude, qualité du WiFi ; retard et voie en ligne |
 | **Nomad Digital**<br /><sub>`wifi.sncf`</sub> | TER REMI Express | Données consommées ; desserte en ligne à partir du numéro de train et d'une gare saisis |
@@ -57,7 +57,7 @@ puisque c'est elle qui décide de ce qui peut s'afficher.
 > [limites connues](docs/reseaux.md#limites-connues). Sur le WiFi Nomad, saisissez le numéro du
 > train et une gare de son trajet dans **Réglages → Numéro de train…**.
 
-Quand le portail embarqué ne publie pas la desserte ou le retard (TGV Lyria, WiFi Nomad), TripBar
+Quand le portail embarqué ne publie pas la desserte ou le retard (Eurostar, TGV Lyria, WiFi Nomad), TripBar
 les demande à [Transitous](https://transitous.org), un service associatif et libre, toutes les
 2 à 5 minutes au plus pour ménager le forfait du train. Le réglage **Horaires en ligne
 (Transitous)** le désactive ; les données viennent des [sources listées par

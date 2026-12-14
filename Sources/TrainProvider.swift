@@ -34,6 +34,14 @@ struct TrainProviderDescriptor {
     var requiresPrivateAPIHost: Bool = false
     /// Pictogramme SF Symbols de l'en-tête quand la compagnie n'a pas de logo.
     var symbolName: String = "tram.fill"
+
+    /// La même fiche avec des capacités en plus : un réseau sans desserte en gagne une quand un
+    /// complément en ligne a retrouvé le train.
+    func adding(_ extra: TrainProviderFeatures) -> TrainProviderDescriptor {
+        TrainProviderDescriptor(id: id, displayName: displayName, ssids: ssids, accentHex: accentHex,
+                                features: features.union(extra), apiHost: apiHost,
+                                requiresPrivateAPIHost: requiresPrivateAPIHost, symbolName: symbolName)
+    }
 }
 
 /// Ce dont les notifications avant arrivée ont besoin, quel que soit le réseau.
@@ -133,7 +141,7 @@ enum TrainProviders {
     static let all: [TrainDataSource] = [
         SNCFDataSource(),
         EurostarDataSource(),
-        EurostarDataSource(descriptor: EurostarDataSource.vy, probesPortal: false),
+        EurostarDataSource(descriptor: EurostarDataSource.vy, probesPortal: false, fleet: nil),
         ICEDataSource(),
         LyriaDataSource(),
         NomadDataSource(),

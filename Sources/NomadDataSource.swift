@@ -101,21 +101,9 @@ final class NomadDataSource: TrainDataSource {
         let nextStopIndex = stoppedIndex
             ?? trip.stops.firstIndex { ($0.arrivalOrDeparture ?? .distantPast) > now }
             ?? trip.stops.count - 1
-        let progress = NomadDataSource.progress(trip, now: now)
+        let progress = trip.progress(now: now)
 
-        let stops = trip.stops.enumerated().map { index, stop -> StopRow in
-            StopRow(
-                id: stop.id,
-                label: stop.name,
-                theoricTime: stop.scheduled.map(APIValue.time) ?? "",
-                realTime: stop.arrivalOrDeparture.map(APIValue.time) ?? "",
-                arrivalDate: stop.arrivalOrDeparture,
-                delayMin: trip.isRealTime ? stop.delayMin : 0,
-                status: index < nextStopIndex ? .passed : (index == nextStopIndex ? .current : .upcoming),
-                platform: stop.track,
-                scheduledPlatform: stop.scheduledTrack
-            )
-        }
+        let stops = trip.stopRows(nextStopIndex: nextStopIndex)
 
         var arrivalIndex = stops.count - 1
         if let savedId = UserDefaults.standard.string(forKey: "arrivalStationId"),
@@ -159,14 +147,5 @@ final class NomadDataSource: TrainDataSource {
             return L("Saisis le numéro de train et une gare du trajet (réglages) pour afficher la desserte.")
         }
         return L("Train %1$@ introuvable à %2$@.", number, station)
-    }
-
-    /// Avancement 0…1 dans le temps de parcours : sans tracé ni position, c'est la seule mesure
-    /// disponible, et elle épouse mieux la voie qu'une distance à vol d'oiseau entre gares.
-    private static func progress(_ trip: TransitousTrip, now: Date) -> Double {
-        guard let start = trip.stops.first?.departure ?? trip.stops.first?.arrival,
-              let end = trip.stops.last?.arrival ?? trip.stops.last?.departure,
-              end > start else { return 0 }
-        return max(0, min(1, now.timeIntervalSince(start) / end.timeIntervalSince(start)))
     }
 }

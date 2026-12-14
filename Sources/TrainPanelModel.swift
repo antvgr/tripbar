@@ -97,7 +97,7 @@ enum PanelRoute {
 
 /// Instantané de tout ce que le panneau affiche pour un train connecté.
 struct TrainViewState {
-    let provider: TrainProviderDescriptor
+    var provider: TrainProviderDescriptor
 
     /// Numéro commercial du train, quand le réseau l'expose. L'en-tête compose lui-même
     /// « TGV INOUI n° 6201 » ou « n° 6201 » selon qu'un logo de compagnie est présent.

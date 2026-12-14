@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 
 /// WiFi Eurostar (transmanche et continental ex-Thalys) : portail Icomera « Internet Ombord ».
@@ -13,7 +14,7 @@ final class EurostarDataSource: TrainDataSource {
         displayName: "Eurostar",
         ssids: ["eurostarwifi", "eurostar wifi", "eurostar", "eurostartrainswifi", "_eurostar_wifi", "thalysnet", "_thalysnet"],
         accentHex: 0x173D85,
-        features: [.speed, .position, .uplink, .dataQuota],
+        features: [.speed, .position, .uplink, .dataQuota, .onlineTimetable],
         apiHost: "www.ombord.info",
         requiresPrivateAPIHost: true
     )
@@ -30,15 +31,29 @@ final class EurostarDataSource: TrainDataSource {
         requiresPrivateAPIHost: false
     )
 
+    /// Tout Eurostar passe par Paris-Nord ou Bruxelles-Midi : ces deux gares suffisent à
+    /// retrouver un train dont on ne connaît que la position.
+    static let eurostarFleet = TransitousClient.Fleet(
+        agency: "Eurostar",
+        hubs: [CLLocationCoordinate2D(latitude: 48.8809, longitude: 2.3553),
+               CLLocationCoordinate2D(latitude: 50.8357, longitude: 4.3353)],
+        modes: "HIGHSPEED_RAIL"
+    )
+
     let descriptor: TrainProviderDescriptor
     private let probesPortal: Bool
+    private let fleet: TransitousClient.Fleet?
     private let client = EurostarAPIClient()
+    private let transitous = TransitousClient()
 
     /// `probesPortal: false` : le réseau n'est reconnu que par son SSID. Deux opérateurs partagent
     /// le même portail, donc une sonde positive ne dirait pas lequel des deux est à bord.
-    init(descriptor: TrainProviderDescriptor = EurostarDataSource.eurostar, probesPortal: Bool = true) {
+    /// `fleet: nil` : pas de recherche de desserte en ligne pour cet opérateur.
+    init(descriptor: TrainProviderDescriptor = EurostarDataSource.eurostar, probesPortal: Bool = true,
+         fleet: TransitousClient.Fleet? = EurostarDataSource.eurostarFleet) {
         self.descriptor = descriptor
         self.probesPortal = probesPortal
+        self.fleet = fleet
     }
 
     func probe(completion: @escaping (Bool) -> Void) {
@@ -52,11 +67,32 @@ final class EurostarDataSource: TrainDataSource {
                 completion(nil)
                 return
             }
-            completion(self.makeSnapshot(snapshot))
+            self.findTrip(for: snapshot) { completion(self.makeSnapshot(snapshot, trip: $0)) }
         }
     }
 
-    func makeSnapshot(_ snap: EurostarSnapshot) -> TrainSnapshot {
+    /// Le portail Icomera ne donne ni numéro ni desserte : le train est retrouvé chez Transitous
+    /// par sa position, puis écarté si celle-ci s'éloigne de son trajet.
+    private func findTrip(for snap: EurostarSnapshot, completion: @escaping (TransitousTrip?) -> Void) {
+        guard TransitousClient.isEnabled, let fleet,
+              let latitude = snap.latitude, let longitude = snap.longitude
+        else { return completion(nil) }
+
+        transitous.trip(number: nil,
+                        anchor: .position(latitude: latitude, longitude: longitude,
+                                          speedKmh: snap.speedKmh, heading: snap.headingDeg,
+                                          fleet: fleet)) { [weak self] trip in
+            guard let trip else { return completion(nil) }
+            let here = CLLocation(latitude: latitude, longitude: longitude)
+            guard trip.distanceFromRoute(here) < 40_000 else {
+                self?.transitous.forget()
+                return completion(nil)
+            }
+            completion(trip)
+        }
+    }
+
+    func makeSnapshot(_ snap: EurostarSnapshot, trip: TransitousTrip? = nil, now: Date = Date()) -> TrainSnapshot {
         var state = TrainViewState(
             provider: descriptor,
             // La plateforme Icomera n'expose aucun numéro commercial, seulement la rame.
@@ -72,8 +108,58 @@ final class EurostarDataSource: TrainDataSource {
             state.dataRatio = max(0, min(1, used / limit))
         }
 
-        state.metrics = metrics(for: snap)
-        return TrainSnapshot(viewState: state, badge: badge(for: snap), rawPayloads: snap.raw)
+        state.metrics = metrics(for: snap, hasTrip: trip != nil)
+        guard let trip else {
+            return TrainSnapshot(viewState: state, badge: badge(for: snap), rawPayloads: snap.raw)
+        }
+
+        // À l'arrêt près d'une gare du trajet : le train y est, quoi que disent les horaires.
+        var stoppedIndex: Int?
+        if snap.speedKmh < 5, let latitude = snap.latitude, let longitude = snap.longitude {
+            let here = CLLocation(latitude: latitude, longitude: longitude)
+            stoppedIndex = trip.stops.firstIndex { here.distance(from: $0.location) < 1500 }
+        }
+        let nextStopIndex = stoppedIndex
+            ?? trip.stops.firstIndex { ($0.arrivalOrDeparture ?? .distantPast) > now }
+            ?? trip.stops.count - 1
+        let stops = trip.stopRows(nextStopIndex: nextStopIndex)
+
+        var arrivalIndex = stops.count - 1
+        if let savedId = UserDefaults.standard.string(forKey: "arrivalStationId"),
+           let index = stops.firstIndex(where: { $0.id == savedId || $0.label == savedId }),
+           index >= nextStopIndex {
+            arrivalIndex = index
+        }
+        let arrivalStop = stops[arrivalIndex]
+        let delayMin = max(0, arrivalStop.delayMin)
+        let progress = trip.progress(now: now)
+
+        state.provider = descriptor.adding(.journey)
+        state.trainNumber = trip.number.isEmpty ? nil : trip.number
+        state.headerSubtitle = "→ \(arrivalStop.label)"
+        state.stops = stops
+        state.globalProgress = progress
+        state.delayMin = delayMin
+        state.arrivalOptions = stops.map { ArrivalOption(id: $0.id, label: $0.label) }
+        state.selectedArrivalId = arrivalStop.id
+
+        var raw = snap.raw
+        raw["transitous"] = ["train": trip.number, "tripId": trip.tripId, "realTime": trip.isRealTime,
+                             "stops": trip.stops.map(\.name)]
+
+        let short = LyriaDataSource.shortStationName(arrivalStop.label)
+        let badge = StatusBadge(
+            text: short,
+            destination: short,
+            arrivalDate: arrivalStop.arrivalDate,
+            stoppedStation: stoppedIndex.map { LyriaDataSource.shortStationName(stops[$0].label) },
+            progress: progress,
+            delayMin: delayMin
+        )
+        let journey = JourneyContext(nextStopIndex: nextStopIndex,
+                                     selectedArrivalIndex: arrivalIndex,
+                                     isStoppedAtStation: stoppedIndex != nil)
+        return TrainSnapshot(viewState: state, badge: badge, rawPayloads: raw, journey: journey)
     }
 
     private func badge(for snap: EurostarSnapshot) -> StatusBadge {
@@ -83,7 +169,7 @@ final class EurostarDataSource: TrainDataSource {
         return StatusBadge(text: text, progress: nil)
     }
 
-    private func metrics(for snap: EurostarSnapshot) -> [MetricRow] {
+    private func metrics(for snap: EurostarSnapshot, hasTrip: Bool) -> [MetricRow] {
         var rows: [MetricRow] = []
 
         if let latitude = snap.latitude, let longitude = snap.longitude {
@@ -141,6 +227,13 @@ final class EurostarDataSource: TrainDataSource {
         }
         if let text = EurostarDataSource.sessionLeftText(snap.sessionSecondsLeft) {
             rows.append(MetricRow(id: "session", symbol: "hourglass", text: text, span: .half))
+        }
+
+        // Le train n'est pas annoncé par le portail : dire d'où vient la desserte, et qu'elle
+        // repose sur un rapprochement.
+        guard !hasTrip else {
+            rows.append(.footnote(L("Train reconnu à sa position · horaires : Transitous")))
+            return rows
         }
 
         let network = descriptor.displayName
