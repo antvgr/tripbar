@@ -21,10 +21,10 @@ barre de menus ont été prises à bord.
 | Réseau | Portail | SSID reconnus | Desserte et ETA | Retard | Voie | Vitesse | Position affichée | Données | Signal | Carte du bar |
 |---|---|---|---|---|---|---|---|---|---|---|
 | WiFi SNCF | `wifi.sncf` | `_SNCF_WIFI_INOUI`, `OUIFI`, `SNCF_WIFI_INTERCITES`, `WIFI_SNCF` | Oui | Oui, avec cause | Non | Oui | Non | Oui | Qualité WiFi 0 à 5 | Non |
-| WiFi Eurostar | `www.ombord.info` (Icomera) | `EurostarWiFi`, `Eurostar WiFi`, `Eurostar`, `EurostarTrainsWifi`, `_EUROSTAR_WIFI`, `THALYSNET`, `_THALYSNET` | Non | Non | Non | Oui | Oui | Oui | Liens montants | Non |
+| WiFi Eurostar | `www.ombord.info` (Icomera) | `EurostarWiFi`, `Eurostar WiFi`, `Eurostar`, `EurostarTrainsWifi`, `_EUROSTAR_WIFI`, `THALYSNET`, `_THALYSNET` | Via Transitous | Via Transitous | Non | Oui | Oui | Oui | Liens montants | Non |
 | WIFIonICE | `iceportal.de` | `WIFIonICE` | Oui | Oui, sans cause | Oui | Oui | Non | Non | État et prévision | Oui |
-| WiFi TGV Lyria | `wifi.tgv-lyria.com` (Moment/21Net) | `_WIFI_LYRIA` | Oui | Non publié | Non | Oui | Non | Non | Qualité WiFi 0 à 5 | Non |
-| WiFi Nomad | `wifi.sncf` (Nomad Digital) et `api.tchoo.net` | `WIFI_REMI` | Oui, théorique | Non | Non | Non | Non | Oui | Non | Non |
+| WiFi TGV Lyria | `wifi.tgv-lyria.com` (Moment/21Net) | `_WIFI_LYRIA` | Oui | Via Transitous | Via Transitous | Oui | Non | Non | Qualité WiFi 0 à 5 | Non |
+| WiFi Nomad | `wifi.sncf` (Nomad Digital) et Transitous | `WIFI_REMI` | Oui, théorique | Non | Non | Non | Non | Oui | Non | Non |
 | WiFi Air France | `wifi.airfrance.com` et `freewifi.airfrance.com` | Aucun, détection par sonde | Départ et arrivée | Oui | Non | Oui, déduite | Oui | Non | Non | Non |
 
 La comparaison des SSID ne tient pas compte de la casse.
@@ -105,8 +105,10 @@ Particularités :
 - Les identifiants PLMN sont traduits en noms d'opérateurs pour la France, la Belgique, les
   Pays-Bas, l'Allemagne et le Royaume-Uni (`Orange BE ×2 · Proximus ×2 · BASE`). Un PLMN absent de
   la table est affiché sous la forme `MCC-MNC`.
-- Le portail ne fournit **ni desserte, ni horaires, ni retard**. La pastille affiche la vitesse
-  (`Eurostar · 278 km/h`), sans jauge, et les réglages de notification sont masqués.
+- Le portail ne fournit **ni desserte, ni horaires, ni retard**. Sur Eurostar, ils viennent de
+  [Transitous](#horaires-en-ligne-transitous) une fois le train reconnu à sa position. Sinon, et
+  sur Vy, la pastille affiche la vitesse (`Eurostar · 278 km/h`), sans jauge, et les réglages de
+  notification sont masqués.
 
 ## WiFi Vy
 
@@ -200,8 +202,8 @@ Particularités :
   deux heures.
 - **L'API ne publie pas de temps réel.** Sur le trajet observé, `realArrivalDate` est resté égal à
   `initialArrivalDate` et `delay` à 0 de bout en bout, alors que le train avait 39 minutes
-  d'avance à un arrêt. Le retard affiché reste donc nul et l'ETA peut s'écarter de l'heure réelle
-  de plusieurs dizaines de minutes.
+  d'avance à un arrêt. Le retard et la voie viennent donc de [Transitous](#horaires-en-ligne-transitous),
+  quand il suit le train en temps réel ; sinon le retard affiché reste nul.
 - En conséquence, **le prochain arrêt et la jauge de progression sont déduits de la position GPS**
   et non des horaires : la position est projetée sur la ligne brisée reliant les gares, dont les
   segments sont pondérés par leur durée théorique. L'arrêt en gare est détecté comme pour le WiFi
@@ -218,19 +220,19 @@ Loire). Le portail partage l'hôte `wifi.sncf` avec les TGV, mais pas son API.
 | Endpoint | Contenu utilisé |
 |---|---|
 | `https://wifi.sncf/api/v1/connection/data-usage` | `consumed_data`, `quota`, `remaining_data` |
-| `https://api.tchoo.net/api/carto.php?action=train&numero=…` | Arrêts, points de passage, horaires théoriques et distances du train saisi |
+| [Transitous](#horaires-en-ligne-transitous) | Arrêts et horaires du train saisi |
 
 Particularités :
 
 - Le portail embarqué ne fournit que la consommation de données : ni trajet, ni position, ni
   vitesse. Sans numéro de train, le widget affiche uniquement les données restantes.
-- La desserte vient de [tchoo.net](https://tchoo.net), un service tiers hébergé sur Internet. Le
-  numéro de train se saisit dans **Réglages → Numéro de train…** (un champ vide l'efface) ; il est
-  conservé d'un trajet à l'autre et doit donc être mis à jour à chaque nouveau train.
-- La réponse de tchoo.net pèse environ 35 Ko à cause du tracé : elle est chargée une fois par
-  numéro de train. Après un échec, la tentative suivante attend une minute.
-- Les horaires sont **théoriques** : aucun retard n'est affiché. La progression est interpolée sur
-  ces horaires, en kilomètres, entre les points de passage du tracé. L'arrêt en gare est lui aussi
+- La desserte vient de [Transitous](#horaires-en-ligne-transitous). Il faut saisir le numéro du
+  train **et une gare de son trajet** dans **Réglages → Numéro de train…** (un numéro vide efface
+  tout) : Transitous cherche un train parmi ceux d'une gare, pas par son seul numéro. Les deux
+  valeurs sont conservées d'un trajet à l'autre et doivent être mises à jour à chaque train.
+- Le train est cherché dans les quatre heures avant et après l'instant présent à la gare saisie.
+- Sur les TER observés, Transitous n'a **pas de temps réel** : les horaires sont théoriques et
+  aucun retard n'est affiché. La progression suit le temps de parcours, et l'arrêt en gare est
   déduit des horaires.
 - Comme sur les autres portails, une page HTML est servie pour un chemin inconnu : la réponse est
   validée sur la présence de `consumed_data` et de `quota`.
@@ -273,6 +275,47 @@ Particularités :
   alors que `URLSession` passe. Pour explorer ces endpoints à la main, utilisez un navigateur ou
   un script Swift.
 
+## Horaires en ligne (Transitous)
+
+[Transitous](https://transitous.org) est un service associatif de données de transport, bâti sur
+le moteur MOTIS. TripBar s'en sert quand le portail embarqué ne publie pas la desserte ou le
+retard : aujourd'hui Eurostar (desserte et retard), TGV Lyria (retard et voie) et WiFi Nomad
+(desserte).
+
+| Appel | Rôle | Poids transféré |
+|---|---|---|
+| `/api/v1/geocode` | Situer une gare saisie à la main (Nomad) | ~1 Ko |
+| `/api/v6/stoptimes` | Trouver le train par son numéro parmi ceux d'une gare, une fois par trajet | 2 à 20 Ko selon la gare |
+| `/api/v6/trip?detailedLegs=false` | Arrêts, horaires prévus et réels, voies | ~2 Ko |
+
+- **L'API ne cherche pas un train par son numéro.** Il faut une gare : le terminus donné par le
+  portail (Lyria) ou une gare saisie (Nomad).
+- **Eurostar : le train est reconnu à sa position**, le portail ne donnant ni numéro ni gare.
+  Tous les Eurostar passent par Paris-Nord ou Bruxelles-Midi : les trains de la compagnie à ces
+  deux gares (environ 8 Ko chacune) sont triés selon qu'ils peuvent se trouver là à cette heure,
+  puis la desserte des quatre meilleurs est comparée à la position, à la vitesse et au cap. Le
+  train n'est cherché qu'**en mouvement** (plus de 50 km/h) : à quai, plusieurs rames occupent le
+  même endroit. Il est abandonné si la position s'écarte de plus de 40 km de son trajet, et une
+  recherche infructueuse n'est retentée qu'après dix minutes.
+- Deux rames couplées circulent sous deux numéros aux mêmes horaires : le numéro affiché peut
+  être celui de l'autre rame, la desserte restant la bonne jusqu'à la gare de séparation.
+- **Cadence** : le train est identifié une fois, puis relu toutes les 5 minutes, toutes les
+  2 minutes dans les 10 minutes qui précèdent un arrêt, et toutes les 30 minutes s'il n'a pas de
+  temps réel. Entre deux lectures, compte à rebours et jauge avancent par calcul local. Le
+  portail embarqué, lui, reste lu toutes les 30 secondes : il ne consomme pas le forfait.
+- **Sans `detailedLegs=false`**, la réponse embarque le tracé et pèse 36 Ko. L'appel
+  `/api/v6/map/trips` (trains d'une zone) dépasse 2 Mo : ne pas s'en servir.
+- Un même train figure dans plusieurs jeux de données (SNCF, CFF) : celui qui est suivi en temps
+  réel est préféré.
+- Les gares de Transitous et celles du portail Lyria n'ont pas d'identifiant commun : elles sont
+  rapprochées par la position, à 3 km près.
+- En cas d'échec, la dernière desserte connue reste affichée et la tentative suivante attend
+  deux minutes.
+- [Conditions d'usage](https://transitous.org/api/) : projet libre et non commercial, `User-Agent`
+  portant le nom, la version et un contact, lien visible vers les
+  [sources](https://transitous.org/sources/) (**Réglages → Sources des horaires…**). Le réglage
+  **Horaires en ligne (Transitous)** coupe tout appel.
+
 ## Limites connues
 
 **WiFi Eurostar**
@@ -284,8 +327,10 @@ Particularités :
 - Les endpoints ont été relevés sur une rame continentale. La flotte transmanche est censée
   utiliser la même plateforme ; **Réglages → Développement → Copier le JSON** permet de vérifier les réponses.
 - Une API de trajet existe (`onboard.eurostar.com/services/pis/v1/journey`, `/route`, `/stations`,
-  `/vehicle`) mais répond `{"error":"journey not found"}` sur les rames testées. Tant qu'elle
-  n'est pas alimentée, desserte, retard, ETA et notifications restent indisponibles.
+  `/vehicle`) mais répond `{"error":"journey not found"}` sur les rames testées. Desserte, retard,
+  ETA et notifications viennent donc de [Transitous](#horaires-en-ligne-transitous), qui retrouve
+  le train par sa position ; ils n'apparaissent qu'une fois le train lancé. La reconnaissance a
+  été vérifiée en simulant la position de trains réels, pas à bord.
 
 **WiFi SNCF**
 
@@ -298,13 +343,15 @@ Particularités :
 
 **WiFi TGV Lyria**
 
-- Pas de retard ni d'ETA fiable tant que l'API ne publie pas d'horaires réels.
+- Retard et voie dépendent de Transitous : sans connexion à Internet ou sans temps réel pour ce
+  train, le retard affiché reste nul. Fusion non vérifiée à bord.
 
 **WiFi Nomad**
 
 - Un seul SSID est reconnu (`WIFI_REMI`). Les autres réseaux régionaux équipés du même portail
   devraient être trouvés par la sonde, sans que cela ait été vérifié.
-- Horaires théoriques uniquement, et dépendance à un service tiers pour la desserte.
+- Horaires théoriques sur les TER observés, et dépendance à un service tiers pour la desserte.
+  Chaîne complète non vérifiée à bord.
 
 **WiFi Air France**
 

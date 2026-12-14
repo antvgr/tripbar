@@ -608,27 +608,45 @@ final class MenuBarController: NSObject {
         NSWorkspace.shared.open(url)
     }
 
-    /// Le portail Nomad n'annonce pas le numéro de train, qui sert à charger la desserte.
+    /// Le portail Nomad n'annonce ni le train ni la ligne. Une gare du trajet est demandée en
+    /// plus du numéro : Transitous cherche un train parmi ceux d'une gare, pas par numéro seul.
     private func promptTrainNumber() {
+        let defaults = UserDefaults.standard
         let alert = NSAlert()
         alert.messageText = L("Numéro de train")
-        alert.informativeText = L("Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro (ex. 860519) pour la charger ; laisse vide pour l'effacer.")
+        alert.informativeText = L("Le WiFi de ce train n'indique pas sa desserte. Saisis le numéro du train (ex. 860519) et une gare de son trajet ; laisse le numéro vide pour tout effacer.")
         alert.addButton(withTitle: L("Valider"))
         alert.addButton(withTitle: L("Annuler"))
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
-        field.stringValue = UserDefaults.standard.string(forKey: NomadDataSource.trainNumberKey) ?? ""
-        alert.accessoryView = field
-        alert.window.initialFirstResponder = field
+
+        let number = NSTextField(frame: NSRect(x: 0, y: 30, width: 240, height: 24))
+        number.placeholderString = L("Numéro de train")
+        number.stringValue = defaults.string(forKey: NomadDataSource.trainNumberKey) ?? ""
+        let station = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        station.placeholderString = L("Gare du trajet (ex. Orléans)")
+        station.stringValue = defaults.string(forKey: NomadDataSource.stationKey) ?? ""
+        number.nextKeyView = station
+        let fields = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 54))
+        fields.addSubview(number)
+        fields.addSubview(station)
+        alert.accessoryView = fields
+        alert.window.initialFirstResponder = number
 
         popover.performClose(nil)
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
-        let digits = field.stringValue.filter(\.isNumber)
+        let digits = number.stringValue.filter(\.isNumber)
+        let place = station.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if digits.isEmpty {
-            UserDefaults.standard.removeObject(forKey: NomadDataSource.trainNumberKey)
+            defaults.removeObject(forKey: NomadDataSource.trainNumberKey)
+            defaults.removeObject(forKey: NomadDataSource.stationKey)
         } else {
-            UserDefaults.standard.set(digits, forKey: NomadDataSource.trainNumberKey)
+            defaults.set(digits, forKey: NomadDataSource.trainNumberKey)
+            if place.isEmpty {
+                defaults.removeObject(forKey: NomadDataSource.stationKey)
+            } else {
+                defaults.set(place, forKey: NomadDataSource.stationKey)
+            }
         }
         store.onSettingsChanged()
     }

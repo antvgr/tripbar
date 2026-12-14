@@ -14,13 +14,14 @@ final class LyriaDataSource: TrainDataSource {
         ssids: ["_wifi_lyria"],
         // Échantillonné sur le logo servi par le portail (`/assets/images/tgvlyria-logo.png`).
         accentHex: 0xE01028,
-        features: [.journey, .speed, .position, .wifiQuality],
+        features: [.journey, .speed, .position, .wifiQuality, .onlineTimetable],
         apiHost: "wifi.tgv-lyria.com",
         // Mesuré à bord : `wifi.tgv-lyria.com` résout vers 10.22.0.2, le routeur de la rame.
         requiresPrivateAPIHost: true
     )
 
     private let client = LyriaAPIClient()
+    private let transitous = TransitousClient()
 
     func probe(completion: @escaping (Bool) -> Void) {
         client.probe(completion: completion)
@@ -32,8 +33,49 @@ final class LyriaDataSource: TrainDataSource {
                 completion(nil)
                 return
             }
-            completion(self.makeSnapshot(snapshot))
+            self.addOnlineDelays(to: snapshot) { completion(self.makeSnapshot($0)) }
         }
+    }
+
+    /// Le portail ne réactualise jamais ses horaires (39 min d'avance non annoncées sur le trajet
+    /// mesuré) : le retard vient de Transitous, quand il suit ce train en temps réel.
+    private func addOnlineDelays(to snap: LyriaSnapshot, completion: @escaping (LyriaSnapshot) -> Void) {
+        // Le terminus sert d'ancre : il ne change pas en cours de route.
+        guard TransitousClient.isEnabled, let number = snap.trainNumber,
+              let terminus = snap.stops.last,
+              let latitude = terminus.latitude, let longitude = terminus.longitude,
+              let expected = terminus.scheduledArrival
+        else { return completion(snap) }
+
+        transitous.trip(number: number,
+                        anchor: .coordinate(latitude: latitude, longitude: longitude, around: expected)) { trip in
+            guard let trip, trip.isRealTime else { return completion(snap) }
+            completion(LyriaDataSource.merge(trip, into: snap))
+        }
+    }
+
+    /// Les deux sources ne partagent aucun identifiant de gare : on rapproche par la position.
+    static func merge(_ trip: TransitousTrip, into snap: LyriaSnapshot) -> LyriaSnapshot {
+        var merged = snap
+        var matched = 0
+        merged.stops = snap.stops.map { stop in
+            guard let lat = stop.latitude, let lon = stop.longitude else { return stop }
+            let here = CLLocation(latitude: lat, longitude: lon)
+            guard let online = trip.stops.first(where: {
+                here.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) < 3000
+            }) else { return stop }
+            matched += 1
+            return LyriaSnapshot.Stop(
+                uic: stop.uic, name: stop.name, latitude: stop.latitude, longitude: stop.longitude,
+                scheduledArrival: stop.scheduledArrival,
+                realArrival: online.arrival ?? stop.realArrival,
+                scheduledDeparture: stop.scheduledDeparture,
+                realDeparture: online.departure ?? stop.realDeparture,
+                track: online.track, scheduledTrack: online.scheduledTrack
+            )
+        }
+        merged.hasOnlineDelays = matched > 0
+        return merged
     }
 
     func makeSnapshot(_ snap: LyriaSnapshot) -> TrainSnapshot {
@@ -53,7 +95,9 @@ final class LyriaDataSource: TrainDataSource {
                 realTime: stop.arrival.map(APIValue.time) ?? "",
                 arrivalDate: stop.arrival,
                 delayMin: stop.delayMin,
-                status: status
+                status: status,
+                platform: stop.track,
+                scheduledPlatform: stop.scheduledTrack
             )
         }
 
@@ -208,8 +252,11 @@ final class LyriaDataSource: TrainDataSource {
                                   text: devices > 1 ? L("%d connectés", devices) : L("%d connecté", devices),
                                   span: .half))
         }
-        if let vehicle = snap.vehicleId {
-            rows.append(.footnote(L("Rame %@", vehicle)))
+        // Une seule note : les lignes de pied partagent le même identifiant.
+        let notes = [snap.vehicleId.map { L("Rame %@", $0) },
+                     snap.hasOnlineDelays ? L("Retard en direct : Transitous") : nil].compactMap { $0 }
+        if !notes.isEmpty {
+            rows.append(.footnote(notes.joined(separator: " · ")))
         }
         return rows
     }

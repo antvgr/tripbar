@@ -856,6 +856,7 @@ private struct FooterView: View {
     @AppStorage("notifyBeforeArrivalMinutes") private var notifyMinutes = 10
     @AppStorage("notifyBeforeArrivalTarget") private var notifyTarget = "selectedArrival"
     @AppStorage("notifyPlatformChangeEnabled") private var notifyPlatform = true
+    @AppStorage(TransitousClient.enabledKey) private var onlineTimetable = true
     @AppStorage("isDemoMode") private var demoMode = false
     @AppStorage("demoOperator") private var demoProvider = "sncf"
 
@@ -918,6 +919,18 @@ private struct FooterView: View {
 
             if connectedState?.provider.features.contains(.manualTrainNumber) == true {
                 Button(L("Numéro de train…")) { store.onPromptTrainNumber() }
+                Divider()
+            }
+
+            if connectedState?.provider.features.contains(.onlineTimetable) == true {
+                Button {
+                    onlineTimetable.toggle()
+                    store.onSettingsChanged()
+                } label: {
+                    checkLabel(L("Horaires en ligne (Transitous)"), on: onlineTimetable)
+                }
+                // Lien exigé par les conditions d'usage de Transitous.
+                Button(L("Sources des horaires…")) { NSWorkspace.shared.open(TransitousClient.sourcesURL) }
                 Divider()
             }
 

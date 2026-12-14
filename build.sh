@@ -25,6 +25,7 @@ SWIFT_SOURCES=(
     "${SRC_DIR}/ICEDataSource.swift"
     "${SRC_DIR}/LyriaAPIClient.swift"
     "${SRC_DIR}/LyriaDataSource.swift"
+    "${SRC_DIR}/TransitousClient.swift"
     "${SRC_DIR}/NomadDataSource.swift"
     "${SRC_DIR}/AirFranceDataSource.swift"
     "${SRC_DIR}/MenuBarController.swift"
